@@ -111,6 +111,129 @@ body {
   --hero-cross: #f0b08a;
 }
 
+/* ===== Habillage Angular Material aux couleurs du thème actif ===== */
+
+:root {
+  /* La couleur « primaire » de Material suit l'accent du thème (boutons, focus, cases, onglets). */
+  --mat-sys-primary: var(--accent);
+  --mat-sys-on-primary: var(--accent-text);
+  --mat-sys-error: var(--danger);
+
+  /* Champs de formulaire : coins arrondis, contour discret, accent au focus. */
+  --mat-form-field-outlined-container-shape: 12px;
+  --mat-form-field-outlined-outline-color: color-mix(in srgb, var(--text) 24%, transparent);
+  --mat-form-field-outlined-hover-outline-color: color-mix(in srgb, var(--text) 50%, transparent);
+  --mat-form-field-outlined-focus-outline-color: var(--accent);
+  --mat-form-field-outlined-focus-label-text-color: var(--accent);
+  --mat-form-field-outlined-focus-outline-width: 2px;
+
+  /* Boutons. */
+  --mat-button-filled-container-shape: 10px;
+  --mat-button-outlined-container-shape: 10px;
+  --mat-button-text-container-shape: 10px;
+  --mat-button-outlined-outline-color: color-mix(in srgb, var(--text) 28%, transparent);
+
+  /* Tableaux. */
+  --mat-table-background-color: transparent;
+  --mat-table-header-container-height: 46px;
+  --mat-table-row-item-container-height: 48px;
+  --mat-table-header-headline-color: var(--text-muted);
+  --mat-table-header-headline-size: 0.75rem;
+  --mat-table-header-headline-weight: 600;
+  --mat-table-row-item-label-text-color: var(--text);
+  --mat-table-row-item-outline-color: color-mix(in srgb, var(--border) 65%, transparent);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text) 30%, transparent) transparent;
+}
+
+/* --- Tableaux --- */
+.mat-mdc-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+/* En-tête teinté et opaque (il reste lisible quand il est collé en haut). */
+.mat-mdc-header-row .mat-mdc-header-cell {
+  background: color-mix(in srgb, var(--accent) 11%, var(--surface));
+  border-bottom: 2px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.mat-mdc-row {
+  transition: background-color 0.12s;
+}
+
+.mat-mdc-row:nth-child(even) {
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+}
+
+.mat-mdc-row:hover,
+.mat-mdc-row:focus-visible {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  outline: none;
+}
+
+.mat-mdc-row.selected {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.mat-mdc-row.selected .mat-mdc-cell {
+  font-weight: 600;
+}
+
+/* Barre d'accent sur la ligne sélectionnée. */
+.mat-mdc-row.selected .mat-mdc-cell:first-child {
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+
+.mat-mdc-row:last-child .mat-mdc-cell {
+  border-bottom-color: transparent;
+}
+
+.mat-mdc-cell.num,
+.mat-mdc-header-cell.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Champs de formulaire --- */
+.mat-mdc-form-field .mdc-text-field--outlined:not(.mdc-text-field--disabled) {
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
+  border-radius: 12px;
+}
+
+.mat-mdc-form-field-error {
+  font-size: 0.78rem;
+}
+
+/* --- Boutons --- */
+.mat-mdc-unelevated-button:not(:disabled),
+.mat-mdc-outlined-button:not(:disabled) {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.mat-mdc-unelevated-button:not(:disabled) {
+  box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--accent) 80%, transparent);
+  transition:
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+
+.mat-mdc-unelevated-button:not(:disabled):hover {
+  box-shadow: 0 10px 18px -8px color-mix(in srgb, var(--accent) 85%, transparent);
+  transform: translateY(-1px);
+}
+
+.mat-mdc-outlined-button.danger:not(:disabled) {
+  --mat-button-outlined-outline-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  --mat-button-outlined-label-text-color: var(--danger);
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
