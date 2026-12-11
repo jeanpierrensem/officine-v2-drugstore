@@ -1,0 +1,7 @@
+name;login;password;email;phone;group
+Aminata Diallo;adiallo;Test#2026a;aminata.diallo@example.com;+221770000001;
+Moussa Traoré;mtraore;Test#2026b;moussa.traore@example.com;+221770000002;
+Fatou Ndiaye;fndiaye;Test#2026c;fatou.ndiaye@example.com;+221770000003;
+"Kouassi, Yao";kyao;Test#2026d;yao.kouassi@example.com;+221770000004;
+Awa Sow;asow;Test#2026e;awa.sow@example.com;+221770000005;
+Ligne Invalide;linvalide;;invalide@example.com;+221770000006;

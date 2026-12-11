@@ -1,0 +1,50 @@
+.grid-wrap {
+  overflow: auto;
+}
+
+.grid {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.grid th,
+.grid td {
+  padding: 0.4rem;
+  border: 1px solid var(--border);
+  vertical-align: top;
+  text-align: left;
+  font-weight: 500;
+}
+
+.grid thead th {
+  text-transform: capitalize;
+}
+
+.chip,
+.add {
+  display: block;
+  margin: 0 0 0.25rem;
+  padding: 0.15rem 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.chip.selected {
+  background: color-mix(in srgb, var(--accent) 40%, transparent);
+  font-weight: 600;
+}
+
+.chip.inactive {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+
+.add {
+  background: transparent;
+  color: var(--text-muted);
+}

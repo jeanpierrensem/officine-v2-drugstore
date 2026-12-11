@@ -1,0 +1,89 @@
+@if (loading() || busy()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+<div class="layout">
+  <section class="panel" [attr.aria-label]="i18n.t('org.tab.stores')">
+    <div class="toolbar">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
+        <mat-label>{{ i18n.t('common.search') }}</mat-label>
+        <input matInput type="search" [value]="search()" (input)="onSearch($event)" />
+      </mat-form-field>
+    </div>
+
+    <div class="table-wrap">
+      <table mat-table [dataSource]="filtered()" class="table">
+        <ng-container matColumnDef="site">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('org.site') }}</th>
+          <td mat-cell *matCellDef="let m">{{ siteLabel(m.siteId) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="code">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('org.code') }}</th>
+          <td mat-cell *matCellDef="let m">{{ m.code }}</td>
+        </ng-container>
+        <ng-container matColumnDef="libelle">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('org.libelle') }}</th>
+          <td mat-cell *matCellDef="let m">{{ m.libelle }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+        <tr
+          mat-row
+          *matRowDef="let m; columns: columns"
+          tabindex="0"
+          [class.selected]="m.id === selectedId()"
+          [attr.aria-selected]="m.id === selectedId()"
+          (click)="select(m)"
+          (keydown.enter)="select(m)"
+          (keydown.space)="select(m); $event.preventDefault()"
+        ></tr>
+      </table>
+      @if (!filtered().length && !loading()) {
+        <p class="empty">{{ i18n.t('common.noData') }}</p>
+      }
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>{{ selected() ? i18n.t('common.edit') : i18n.t('common.new') }}</h2>
+    <form class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ i18n.t('org.site') }}</mat-label>
+        <mat-select formControlName="siteId">
+          @for (s of sites(); track s.id) {
+            <mat-option [value]="s.id">{{ s.libelle || s.code }}</mat-option>
+          }
+        </mat-select>
+        @if (form.controls.siteId.hasError('required')) {
+          <mat-error>{{ i18n.t('form.required') }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ i18n.t('org.code') }}</mat-label>
+        <input matInput formControlName="code" />
+        @if (form.controls.code.hasError('required')) {
+          <mat-error>{{ i18n.t('form.required') }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ i18n.t('org.libelle') }}</mat-label>
+        <input matInput formControlName="libelle" />
+        @if (form.controls.libelle.hasError('required')) {
+          <mat-error>{{ i18n.t('form.required') }}</mat-error>
+        }
+      </mat-form-field>
+      <div class="actions">
+        <button mat-flat-button type="submit" [disabled]="!canManage() || busy()">{{ i18n.t('common.save') }}</button>
+        <button mat-stroked-button type="button" (click)="clear()">{{ i18n.t('common.new') }}</button>
+        <button
+          mat-stroked-button
+          type="button"
+          class="danger"
+          [disabled]="!selected() || !canDelete() || busy()"
+          (click)="remove()"
+        >
+          {{ i18n.t('common.delete') }}
+        </button>
+      </div>
+    </form>
+  </section>
+</div>

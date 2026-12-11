@@ -1,0 +1,247 @@
+:host {
+  display: block;
+  height: 100dvh;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  color: var(--text);
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  height: 100%;
+  background: var(--surface);
+}
+
+/* ---------- Barre latérale ---------- */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1rem 0.75rem;
+  color: var(--sidebar-text);
+  background: linear-gradient(180deg, var(--sidebar-from), var(--sidebar-to));
+  overflow-y: auto;
+}
+
+.lang-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.lang-row select {
+  flex: 1;
+  max-width: 140px;
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.5rem;
+  border: 2px solid var(--sidebar-text);
+  background: var(--sidebar-control-bg);
+  color: var(--sidebar-control-text);
+  font: inherit;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.25rem 0.5rem 1.5rem;
+}
+
+.brand-logo {
+  display: inline-block;
+  flex: none;
+  width: 3.25rem;
+  height: 3.25rem;
+  /* Le PNG est blanc sur transparent : on l'utilise comme masque pour suivre la couleur du thème. */
+  background-color: var(--sidebar-text);
+  -webkit-mask: url('/logo.png') center / contain no-repeat;
+  mask: url('/logo.png') center / contain no-repeat;
+}
+
+.brand-name {
+  font-size: 1.6rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.menu-item {
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.95rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.menu-item svg {
+  width: 1.4rem;
+  height: 1.4rem;
+  flex: none;
+  fill: currentColor;
+}
+
+.menu-item:hover {
+  background: var(--sidebar-hover);
+}
+
+.menu-item.active {
+  background: var(--sidebar-active);
+  font-weight: 600;
+}
+
+.menu-item:focus-visible,
+.swatch:focus-visible,
+.lang-row select:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.spacer {
+  flex: 1;
+  min-height: 1rem;
+}
+
+/* ---------- Sélecteur de thème ---------- */
+.theme-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.5rem 0.9rem 0.75rem;
+}
+
+.theme-title {
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.swatch {
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--sidebar-text);
+  background: linear-gradient(135deg, var(--sw-a) 50%, var(--sw-b) 50%);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.swatch:hover {
+  transform: scale(1.12);
+}
+
+.swatch.selected {
+  box-shadow: 0 0 0 3px var(--sidebar-to), 0 0 0 5px var(--sidebar-text);
+}
+
+/* ---------- Contenu ---------- */
+.content {
+  position: relative;
+  overflow: auto;
+  background: var(--surface);
+  min-width: 0;
+}
+
+/* ---------- Session verrouillée ---------- */
+.lock-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.65);
+  backdrop-filter: blur(8px);
+}
+
+.lock-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  width: min(92vw, 22rem);
+  padding: 2rem;
+  border-radius: 1rem;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 20px 60px rgb(0 0 0 / 0.35);
+  text-align: center;
+}
+
+.lock-card svg {
+  width: 2.5rem;
+  height: 2.5rem;
+  fill: var(--accent);
+}
+
+.lock-card h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.lock-card p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.lock-card input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--card-bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.lock-card button {
+  width: 100%;
+  padding: 0.65rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: var(--accent);
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lock-card button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.lock-error {
+  color: var(--danger);
+  font-size: 0.85rem;
+}
+
+@media (max-width: 720px) {
+  .shell {
+    grid-template-columns: 200px 1fr;
+  }
+
+}

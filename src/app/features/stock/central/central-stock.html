@@ -1,0 +1,182 @@
+@if (loading() || busy()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+<div class="layout">
+  <section class="panel" [attr.aria-label]="i18n.t('stock.tab.central')">
+    <div class="toolbar">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter">
+        <mat-label>{{ i18n.t('stock.store') }}</mat-label>
+        <mat-select [value]="storeFilter()" (selectionChange)="setStore($event.value)">
+          <mat-option [value]="null">{{ i18n.t('common.all') }}</mat-option>
+          @for (s of lookups.stores(); track s.id) {
+            <mat-option [value]="s.id">{{ s.libelle }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
+        <mat-label>{{ i18n.t('common.search') }}</mat-label>
+        <input matInput type="search" [value]="search()" (input)="onSearch($event)" />
+      </mat-form-field>
+      <button mat-stroked-button type="button" (click)="reload(selectedId())">{{ i18n.t('stock.refresh') }}</button>
+    </div>
+
+    <div class="table-wrap">
+      <table mat-table [dataSource]="filtered()" class="table">
+        <ng-container matColumnDef="store">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('stock.store') }}</th>
+          <td mat-cell *matCellDef="let s">{{ lookups.store(s.magasinCentralId) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="product">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('stock.product') }}</th>
+          <td mat-cell *matCellDef="let s">{{ lookups.product(s.productId) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="batch">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('stock.batch') }}</th>
+          <td mat-cell *matCellDef="let s">{{ s.batchNumber }}</td>
+        </ng-container>
+        <ng-container matColumnDef="available">
+          <th mat-header-cell *matHeaderCellDef class="num">{{ i18n.t('stock.available') }}</th>
+          <td mat-cell *matCellDef="let s" class="num">{{ s.qteDisponible }}</td>
+        </ng-container>
+        <ng-container matColumnDef="cost">
+          <th mat-header-cell *matHeaderCellDef class="num">{{ i18n.t('stock.cost') }}</th>
+          <td mat-cell *matCellDef="let s" class="num">{{ money(s.costPrice) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="sell">
+          <th mat-header-cell *matHeaderCellDef class="num">{{ i18n.t('stock.sell') }}</th>
+          <td mat-cell *matCellDef="let s" class="num">{{ money(s.sellPrice) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="margin">
+          <th mat-header-cell *matHeaderCellDef class="num">{{ i18n.t('stock.margin') }}</th>
+          <td mat-cell *matCellDef="let s" class="num">{{ money(s.margin) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="reserved">
+          <th mat-header-cell *matHeaderCellDef class="num">{{ i18n.t('stock.reserved') }}</th>
+          <td mat-cell *matCellDef="let s" class="num">{{ s.qteReservee }}</td>
+        </ng-container>
+        <ng-container matColumnDef="threshold">
+          <th mat-header-cell *matHeaderCellDef class="num">{{ i18n.t('stock.threshold') }}</th>
+          <td mat-cell *matCellDef="let s" class="num">{{ s.qteSeuilAlerte }}</td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('stock.status') }}</th>
+          <td mat-cell *matCellDef="let s" [class.expired]="status(s) !== 'ok'">{{ i18n.t('stock.status.' + status(s)) }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+        <tr
+          mat-row
+          *matRowDef="let s; columns: columns"
+          tabindex="0"
+          [class.selected]="s.id === selectedId()"
+          [attr.aria-selected]="s.id === selectedId()"
+          (click)="select(s)"
+          (keydown.enter)="select(s)"
+          (keydown.space)="select(s); $event.preventDefault()"
+        ></tr>
+      </table>
+      @if (!filtered().length && !loading()) {
+        <p class="empty">{{ i18n.t('common.noData') }}</p>
+      }
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>{{ selected() ? i18n.t('common.edit') : i18n.t('common.new') }}</h2>
+    <form class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ i18n.t('stock.store') }}</mat-label>
+        <mat-select formControlName="magasinCentralId">
+          @for (s of lookups.stores(); track s.id) {
+            <mat-option [value]="s.id">{{ s.libelle }}</mat-option>
+          }
+        </mat-select>
+        @if (form.controls.magasinCentralId.hasError('required')) {
+          <mat-error>{{ i18n.t('form.required') }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ i18n.t('stock.product') }}</mat-label>
+        <mat-select formControlName="productId">
+          @for (p of lookups.products(); track p.id) {
+            <mat-option [value]="p.id">{{ p.name }}</mat-option>
+          }
+        </mat-select>
+        @if (form.controls.productId.hasError('required')) {
+          <mat-error>{{ i18n.t('form.required') }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ i18n.t('stock.batch') }}</mat-label>
+        <mat-select formControlName="batchId">
+          @for (b of lookups.batches(); track b.id) {
+            <mat-option [value]="b.id">{{ b.number }} — {{ b.expiredDate }}</mat-option>
+          }
+        </mat-select>
+        @if (form.controls.batchId.hasError('required')) {
+          <mat-error>{{ i18n.t('form.required') }}</mat-error>
+        }
+      </mat-form-field>
+      <div class="two-cols">
+        <mat-form-field appearance="outline">
+          <mat-label>{{ i18n.t('stock.available') }}</mat-label>
+          <input matInput type="number" min="0" step="1" formControlName="qteDisponible" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ i18n.t('stock.reserved') }}</mat-label>
+          <input matInput type="number" min="0" step="1" formControlName="qteReservee" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ i18n.t('stock.threshold') }}</mat-label>
+          <input matInput type="number" min="0" step="1" formControlName="qteSeuilAlerte" />
+        </mat-form-field>
+        <span></span>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ i18n.t('stock.cost') }}</mat-label>
+          <input matInput type="number" min="0" formControlName="costPrice" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ i18n.t('stock.sell') }}</mat-label>
+          <input matInput type="number" min="0" formControlName="sellPrice" />
+        </mat-form-field>
+      </div>
+      <div class="actions">
+        <button mat-flat-button type="submit" [disabled]="!canManage() || busy()">{{ i18n.t('common.save') }}</button>
+        <button mat-stroked-button type="button" (click)="clear()">{{ i18n.t('common.new') }}</button>
+        <button mat-stroked-button type="button" class="danger" [disabled]="!selected() || !canDelete() || busy()" (click)="remove()">
+          {{ i18n.t('common.delete') }}
+        </button>
+      </div>
+    </form>
+
+    @if (selected()) {
+      <h2>{{ i18n.t('stock.adjust.title') }}</h2>
+      <form class="form" [formGroup]="adjustForm" (ngSubmit)="adjust()" novalidate>
+        <div class="two-cols">
+          <mat-form-field appearance="outline">
+            <mat-label>{{ i18n.t('stock.adjust.delta') }}</mat-label>
+            <input matInput type="number" step="1" formControlName="delta" />
+            @if (adjustForm.controls.delta.invalid) {
+              <mat-error>{{ i18n.t('stock.adjust.deltaInvalid') }}</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>{{ i18n.t('stock.adjust.type') }}</mat-label>
+            <mat-select formControlName="typeMouvement">
+              @for (t of types; track t) {
+                <mat-option [value]="t">{{ i18n.t('stock.type.' + t) }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ i18n.t('stock.comment') }}</mat-label>
+          <input matInput formControlName="commentaire" />
+        </mat-form-field>
+        <div class="actions">
+          <button mat-flat-button type="submit" [disabled]="!canAdjust() || busy()">{{ i18n.t('stock.adjust.apply') }}</button>
+        </div>
+      </form>
+    }
+  </section>
+</div>

@@ -1,0 +1,89 @@
+<div class="shell">
+  <aside class="sidebar">
+    <div class="lang-row">
+      <label for="lang-select">{{ i18n.t('lang.label') }}</label>
+      <select id="lang-select" [value]="i18n.lang()" (change)="onLang($event)">
+        @for (l of languages; track l.code) {
+          <option [value]="l.code">{{ l.label }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="brand">
+      <span class="brand-logo" aria-hidden="true"></span>
+      <span class="brand-name">{{ i18n.t('app.name') }}</span>
+    </div>
+
+    <nav class="menu" aria-label="Main">
+      @for (item of menu(); track item.route) {
+        <a
+          class="menu-item"
+          [routerLink]="['/', item.route]"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="item.icon" /></svg>
+          <span>{{ i18n.t(item.labelKey) }}</span>
+        </a>
+      }
+    </nav>
+
+    <div class="spacer"></div>
+
+    <div class="theme-picker" role="radiogroup" [attr.aria-label]="i18n.t('theme.label')">
+      <span class="theme-title">{{ i18n.t('theme.label') }}</span>
+      <div class="swatches">
+        @for (t of themeOptions; track t.id) {
+          <button
+            type="button"
+            role="radio"
+            class="swatch"
+            [class.selected]="themes.theme() === t.id"
+            [attr.aria-checked]="themes.theme() === t.id"
+            [attr.aria-label]="i18n.t(t.labelKey)"
+            [title]="i18n.t(t.labelKey)"
+            [style.--sw-a]="t.swatch[0]"
+            [style.--sw-b]="t.swatch[1]"
+            (click)="setTheme(t.id)"
+          ></button>
+        }
+      </div>
+    </div>
+
+    <button type="button" class="menu-item" (click)="lock()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="iconLock" /></svg>
+      <span>{{ i18n.t('menu.lock') }}</span>
+    </button>
+    <button type="button" class="menu-item" (click)="logout()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="iconLogout" /></svg>
+      <span>{{ i18n.t('menu.logout') }} ({{ username() }})</span>
+    </button>
+  </aside>
+
+  <main class="content">
+    <router-outlet />
+  </main>
+
+  @if (locked()) {
+    <div class="lock-overlay" role="dialog" aria-modal="true" [attr.aria-label]="i18n.t('lock.title')">
+      <form class="lock-card" (ngSubmit)="unlock()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="iconLock" /></svg>
+        <h2>{{ i18n.t('lock.title') }}</h2>
+        <p>{{ i18n.t('lock.hint') }}</p>
+        <input
+          type="password"
+          name="password"
+          autocomplete="current-password"
+          autofocus
+          [placeholder]="i18n.t('lock.password')"
+          [(ngModel)]="password"
+          [disabled]="checking()"
+        />
+        @if (lockError()) {
+          <span class="lock-error" role="alert">{{ i18n.t('lock.invalid') }}</span>
+        }
+        <button type="submit" [disabled]="checking()">{{ i18n.t('lock.unlock') }}</button>
+      </form>
+    </div>
+  }
+</div>

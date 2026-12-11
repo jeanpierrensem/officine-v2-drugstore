@@ -1,0 +1,128 @@
+@if (busy()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+<div class="layout">
+  <section class="panel">
+    <h2>{{ i18n.t('sales.ticket.header') }}</h2>
+    <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="two-cols">
+        <mat-form-field appearance="outline">
+          <mat-label>{{ i18n.t('proc.orders.number') }}</mat-label>
+          <input matInput formControlName="number" />
+          @if (form.controls.number.invalid) {
+            <mat-error>{{ i18n.t('form.required') }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ i18n.t('sales.date') }}</mat-label>
+          <input matInput type="date" formControlName="date" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ i18n.t('sales.outlet') }}</mat-label>
+          <mat-select formControlName="pointDeVenteId">
+            @for (o of lookups.outlets(); track o.id) {
+              <mat-option [value]="o.id">{{ o.libelle }}</mat-option>
+            }
+          </mat-select>
+          @if (form.controls.pointDeVenteId.hasError('required')) {
+            <mat-error>{{ i18n.t('form.required') }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ i18n.t('sales.seller') }}</mat-label>
+          <mat-select formControlName="sellerId">
+            @for (u of sellerOptions(); track u.id) {
+              <mat-option [value]="u.id">{{ u.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ i18n.t('sales.sellType') }}</mat-label>
+          <mat-select formControlName="sellType">
+            @for (t of sellTypes; track t) {
+              <mat-option [value]="t">{{ i18n.t('sales.type.' + t) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ i18n.t('sales.client') }}</mat-label>
+          <input matInput formControlName="client" />
+        </mat-form-field>
+      </div>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ i18n.t('sales.remark') }}</mat-label>
+        <textarea matInput rows="2" formControlName="remark"></textarea>
+      </mat-form-field>
+    </form>
+
+    <h2>{{ i18n.t('proc.orders.lines') }}</h2>
+    <form class="line-form" [formGroup]="lineForm" (ngSubmit)="addLine()" novalidate>
+      <mat-form-field appearance="outline" class="wide">
+        <mat-label>{{ i18n.t('stock.product') }}</mat-label>
+        <mat-select formControlName="productId" (selectionChange)="pickProduct($event.value)">
+          @for (p of lookups.products(); track p.id) {
+            <mat-option [value]="p.id">{{ p.name }} ({{ p.stockQuantity ?? 0 }})</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ i18n.t('stock.orders.qty') }}</mat-label>
+        <input matInput type="number" min="1" step="1" formControlName="quantity" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ i18n.t('proc.orders.unitPrice') }}</mat-label>
+        <input matInput type="number" min="0" formControlName="price" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ i18n.t('proc.orders.discount') }}</mat-label>
+        <input matInput type="number" min="0" max="100" step="1" formControlName="discount" />
+      </mat-form-field>
+      <button mat-stroked-button type="submit">{{ i18n.t('proc.orders.addLine') }}</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2>{{ i18n.t('sales.ticket.cart') }}</h2>
+    <div class="table-wrap short">
+      <table mat-table [dataSource]="lines()" class="table">
+        <ng-container matColumnDef="product">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('stock.product') }}</th>
+          <td mat-cell *matCellDef="let l">{{ lookups.product(l.productId) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="qty">
+          <th mat-header-cell *matHeaderCellDef class="num">{{ i18n.t('stock.orders.qty') }}</th>
+          <td mat-cell *matCellDef="let l" class="num">{{ l.quantity }}</td>
+        </ng-container>
+        <ng-container matColumnDef="price">
+          <th mat-header-cell *matHeaderCellDef class="num">{{ i18n.t('proc.orders.unitPrice') }}</th>
+          <td mat-cell *matCellDef="let l" class="num">{{ money(l.price) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="discount">
+          <th mat-header-cell *matHeaderCellDef class="num">%</th>
+          <td mat-cell *matCellDef="let l" class="num">{{ l.discount }}</td>
+        </ng-container>
+        <ng-container matColumnDef="total">
+          <th mat-header-cell *matHeaderCellDef class="num">{{ i18n.t('proc.orders.lineTotal') }}</th>
+          <td mat-cell *matCellDef="let l" class="num">{{ money(lineSum(l)) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef><span class="sr-only">{{ i18n.t('common.delete') }}</span></th>
+          <td mat-cell *matCellDef="let l; let i = index">
+            <button mat-button type="button" class="danger" (click)="removeLine(i)">{{ i18n.t('common.delete') }}</button>
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="lineColumns; sticky: true"></tr>
+        <tr mat-row *matRowDef="let l; columns: lineColumns"></tr>
+      </table>
+      @if (!lines().length) {
+        <p class="empty">{{ i18n.t('common.noData') }}</p>
+      }
+    </div>
+    <p class="total">{{ i18n.t('sales.total') }} : {{ money(total()) }}</p>
+    <div class="actions">
+      <button mat-flat-button type="button" [disabled]="!canCreate() || busy()" (click)="submit()">{{ i18n.t('sales.ticket.issue') }}</button>
+      <button mat-stroked-button type="button" (click)="reset()">{{ i18n.t('common.new') }}</button>
+    </div>
+  </section>
+</div>

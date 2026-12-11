@@ -1,0 +1,80 @@
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+<section class="panel history">
+  <div class="toolbar">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter">
+      <mat-label>{{ i18n.t('sales.outlet') }}</mat-label>
+      <mat-select [value]="outletFilter()" (selectionChange)="setOutlet($event.value)">
+        <mat-option [value]="null">{{ i18n.t('common.all') }}</mat-option>
+        @for (o of lookups.outlets(); track o.id) {
+          <mat-option [value]="o.id">{{ o.libelle }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter">
+      <mat-label>{{ i18n.t('stock.from') }}</mat-label>
+      <input matInput type="date" [value]="from()" (change)="setDate('from', $event)" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter">
+      <mat-label>{{ i18n.t('stock.to') }}</mat-label>
+      <input matInput type="date" [value]="to()" (change)="setDate('to', $event)" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
+      <mat-label>{{ i18n.t('common.search') }}</mat-label>
+      <input matInput type="search" [value]="search()" (input)="onSearch($event)" />
+    </mat-form-field>
+    <button mat-stroked-button type="button" (click)="reload()">{{ i18n.t('stock.refresh') }}</button>
+  </div>
+
+  <div class="table-wrap">
+    <table mat-table [dataSource]="filtered()" class="table">
+      <ng-container matColumnDef="number">
+        <th mat-header-cell *matHeaderCellDef>{{ i18n.t('proc.orders.number') }}</th>
+        <td mat-cell *matCellDef="let s">{{ s.number }}</td>
+      </ng-container>
+      <ng-container matColumnDef="date">
+        <th mat-header-cell *matHeaderCellDef>{{ i18n.t('sales.date') }}</th>
+        <td mat-cell *matCellDef="let s">{{ s.date }}</td>
+      </ng-container>
+      <ng-container matColumnDef="outlet">
+        <th mat-header-cell *matHeaderCellDef>{{ i18n.t('sales.outlet') }}</th>
+        <td mat-cell *matCellDef="let s">{{ s.pointDeVente?.label }}</td>
+      </ng-container>
+      <ng-container matColumnDef="seller">
+        <th mat-header-cell *matHeaderCellDef>{{ i18n.t('sales.seller') }}</th>
+        <td mat-cell *matCellDef="let s">{{ s.seller || s.effectueePar?.label }}</td>
+      </ng-container>
+      <ng-container matColumnDef="client">
+        <th mat-header-cell *matHeaderCellDef>{{ i18n.t('sales.client') }}</th>
+        <td mat-cell *matCellDef="let s">{{ s.client }}</td>
+      </ng-container>
+      <ng-container matColumnDef="type">
+        <th mat-header-cell *matHeaderCellDef>{{ i18n.t('sales.sellType') }}</th>
+        <td mat-cell *matCellDef="let s">{{ s.sellType }}</td>
+      </ng-container>
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef>{{ i18n.t('sales.status') }}</th>
+        <td mat-cell *matCellDef="let s" [class.expired]="state(s) === 'REMBOURSE'">{{ i18n.t('sales.pay.' + state(s)) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="total">
+        <th mat-header-cell *matHeaderCellDef class="num">{{ i18n.t('sales.total') }}</th>
+        <td mat-cell *matCellDef="let s" class="num">{{ money(total(s)) }}</td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+      <tr
+        mat-row
+        *matRowDef="let s; columns: columns"
+        tabindex="0"
+        (click)="open(s)"
+        (keydown.enter)="open(s)"
+        (keydown.space)="open(s); $event.preventDefault()"
+      ></tr>
+    </table>
+    @if (!filtered().length && !loading()) {
+      <p class="empty">{{ i18n.t('common.noData') }}</p>
+    }
+  </div>
+  <p class="total">{{ filtered().length }} {{ i18n.t('sales.history.count') }} — {{ i18n.t('sales.total') }} : {{ money(grandTotal()) }}</p>
+</section>

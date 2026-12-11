@@ -1,0 +1,58 @@
+@if (busy()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+<div class="layout">
+  <section class="panel">
+    <h2>{{ i18n.t('sales.cash.load') }}</h2>
+    <div class="toolbar">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
+        <mat-label>{{ i18n.t('sales.cash.ticketNumber') }}</mat-label>
+        <input matInput [formControl]="numberCtrl" (keydown.enter)="load()" />
+      </mat-form-field>
+      <button mat-flat-button type="button" [disabled]="!canRead() || busy()" (click)="load()">{{ i18n.t('sales.cash.loadBtn') }}</button>
+    </div>
+    @if (loaded(); as s) {
+      <p class="readonly">
+        {{ i18n.t('sales.status') }} :
+        <strong [class.expired]="state() === 'REMBOURSE'">{{ i18n.t('sales.pay.' + state()) }}</strong>
+      </p>
+      <pre class="ticket-view">{{ text() }}</pre>
+    } @else {
+      <p class="empty">{{ i18n.t('sales.cash.hint') }}</p>
+    }
+  </section>
+
+  <section class="panel">
+    <h2>{{ i18n.t('sales.cash.payment') }}</h2>
+    @if (loaded()) {
+      <p class="total">{{ i18n.t('sales.cash.due') }} : {{ money(due()) }}</p>
+      <mat-checkbox [checked]="checked()" (change)="checked.set($event.checked)">{{ i18n.t('sales.cash.check') }}</mat-checkbox>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ i18n.t('sales.paymentMode') }}</mat-label>
+        <mat-select [value]="mode()" (selectionChange)="mode.set($event.value)" [disabled]="state() !== 'A_ENCAISSER'">
+          @for (m of modes; track m) {
+            <mat-option [value]="m">{{ m }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      @if (isCash()) {
+        <mat-form-field appearance="outline">
+          <mat-label>{{ i18n.t('sales.cash.received') }}</mat-label>
+          <input matInput type="number" min="0" [value]="received()" (input)="onReceived($event)" [disabled]="state() !== 'A_ENCAISSER'" />
+        </mat-form-field>
+        <p class="readonly">{{ i18n.t('sales.cash.change') }} : {{ money(change()) }}</p>
+      }
+      <div class="actions">
+        <button mat-flat-button type="button" [disabled]="!canCollect() || busy() || state() !== 'A_ENCAISSER'" (click)="collect()">
+          {{ i18n.t('sales.cash.collect') }}
+        </button>
+        <button mat-stroked-button type="button" class="danger" [disabled]="!canRefund() || busy() || state() !== 'PAYE'" (click)="refund()">
+          {{ i18n.t('sales.cash.refund') }}
+        </button>
+      </div>
+    } @else {
+      <p class="empty">{{ i18n.t('sales.cash.hint') }}</p>
+    }
+  </section>
+</div>

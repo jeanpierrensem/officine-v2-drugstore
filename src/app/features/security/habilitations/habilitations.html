@@ -1,0 +1,142 @@
+@if (loading() || saving()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+<div class="layout">
+  <!-- Groupes -->
+  <section class="panel" [attr.aria-label]="i18n.t('hab.groups')">
+    <h2>{{ i18n.t('hab.groups') }}</h2>
+
+    <mat-action-list class="group-list" [attr.aria-label]="i18n.t('hab.groups')">
+      @for (g of groups(); track g.id) {
+        <button
+          mat-list-item
+          type="button"
+          [class.selected]="g.id === selectedId()"
+          [attr.aria-current]="g.id === selectedId() ? 'true' : null"
+          (click)="selectGroup(g)"
+        >
+          {{ g.name }}
+        </button>
+      } @empty {
+        @if (!loading()) {
+          <p class="empty">{{ i18n.t('hab.noGroups') }}</p>
+        }
+      }
+    </mat-action-list>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ i18n.t('hab.groupName') }}</mat-label>
+      <input matInput [formControl]="nameCtrl" maxlength="255" (keydown.enter)="selectedGroup() ? null : createGroup()" />
+    </mat-form-field>
+
+    <div class="actions">
+      <button
+        mat-flat-button
+        type="button"
+        [disabled]="!canManage() || nameCtrl.invalid"
+        (click)="createGroup()"
+      >
+        {{ i18n.t('hab.add') }}
+      </button>
+      <button mat-stroked-button type="button" [disabled]="renameDisabled()" (click)="renameGroup()">
+        {{ i18n.t('hab.rename') }}
+      </button>
+      <button
+        mat-stroked-button
+        type="button"
+        class="danger"
+        [disabled]="!canDelete() || !selectedGroup()"
+        (click)="deleteGroup()"
+      >
+        {{ i18n.t('common.delete') }}
+      </button>
+    </div>
+  </section>
+
+  <!-- Menus -->
+  <section class="panel" [attr.aria-label]="i18n.t('hab.menus')">
+    <h2>
+      {{ i18n.t('hab.menus') }}
+      @if (selectedGroup(); as g) {
+        <span class="for-group">— {{ g.name }}</span>
+      }
+    </h2>
+
+    <div class="toolbar">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
+        <mat-label>{{ i18n.t('hab.search') }}</mat-label>
+        <input matInput type="search" [value]="search()" (input)="onSearch($event)" />
+      </mat-form-field>
+      <button mat-stroked-button type="button" (click)="expandAll(true)">{{ i18n.t('hab.expandAll') }}</button>
+      <button mat-stroked-button type="button" (click)="expandAll(false)">{{ i18n.t('hab.collapseAll') }}</button>
+    </div>
+
+    <div class="bulk">
+      <mat-checkbox
+        [checked]="allChecked()"
+        [indeterminate]="checked().size > 0 && !allChecked()"
+        [disabled]="!selectedGroup() || !canManage()"
+        (change)="toggleAll($event.checked)"
+      >
+        {{ i18n.t('hab.selectAll') }}
+      </mat-checkbox>
+      <button
+        mat-flat-button
+        type="button"
+        [disabled]="!selectedGroup() || !canManage() || !dirty() || saving()"
+        (click)="save()"
+      >
+        {{ i18n.t('hab.save') }}
+      </button>
+      @if (dirty()) {
+        <span class="dirty">{{ i18n.t('hab.unsaved') }}</span>
+      }
+    </div>
+
+    <ng-template #nodes let-list>
+      @for (node of list; track node.id) {
+        <li role="none">
+          <div class="row" role="treeitem" [attr.aria-expanded]="node.children?.length ? isExpanded(node) : null">
+            @if (node.children?.length) {
+              <button
+                type="button"
+                class="twisty"
+                [attr.aria-label]="node.name"
+                (click)="toggleExpand(node)"
+              >
+                {{ isExpanded(node) ? '▾' : '▸' }}
+              </button>
+            } @else {
+              <span class="twisty"></span>
+            }
+            <mat-checkbox
+              [checked]="checked().has(node.id)"
+              [indeterminate]="partial().has(node.id)"
+              [disabled]="!selectedGroup() || !canManage()"
+              (change)="toggle(node, $event.checked)"
+            >
+              <span class="name">{{ node.name }}</span>
+              @if (node.description) {
+                <span class="desc">{{ node.description }}</span>
+              }
+            </mat-checkbox>
+          </div>
+          @if (node.children?.length && isExpanded(node)) {
+            <ul role="group" class="children">
+              <ng-container *ngTemplateOutlet="nodes; context: { $implicit: node.children }" />
+            </ul>
+          }
+        </li>
+      }
+    </ng-template>
+
+    <ul role="tree" class="tree" [attr.aria-label]="i18n.t('hab.menus')">
+      <ng-container *ngTemplateOutlet="nodes; context: { $implicit: visibleTree() }" />
+    </ul>
+
+    @if (!selectedGroup() && !loading()) {
+      <p class="empty">{{ i18n.t('hab.pickGroup') }}</p>
+    }
+  </section>
+</div>

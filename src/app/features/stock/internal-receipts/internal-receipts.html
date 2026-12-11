@@ -1,0 +1,97 @@
+@if (loading() || busy()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+<div class="layout">
+  <section class="panel" [attr.aria-label]="i18n.t('stock.tab.receipts')">
+    <div class="toolbar">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter">
+        <mat-label>{{ i18n.t('stock.store') }}</mat-label>
+        <mat-select [value]="storeId()" (selectionChange)="setStore($event.value)">
+          @for (s of lookups.stores(); track s.id) {
+            <mat-option [value]="s.id">{{ s.libelle }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <button mat-stroked-button type="button" [disabled]="storeId() === null" (click)="reload()">{{ i18n.t('stock.refresh') }}</button>
+    </div>
+
+    <div class="table-wrap">
+      <table mat-table [dataSource]="items()" class="table">
+        <ng-container matColumnDef="number">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('proc.orders.number') }}</th>
+          <td mat-cell *matCellDef="let o">{{ o.number }}</td>
+        </ng-container>
+        <ng-container matColumnDef="date">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('proc.orders.date') }}</th>
+          <td mat-cell *matCellDef="let o">{{ o.orderDate?.replace('T', ' ').slice(0, 16) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="outlet">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('stock.outlet') }}</th>
+          <td mat-cell *matCellDef="let o">{{ o.pointDeVente?.label }}</td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('proc.orders.status') }}</th>
+          <td mat-cell *matCellDef="let o">{{ i18n.t('stock.status.' + o.statut) }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+        <tr
+          mat-row
+          *matRowDef="let o; columns: columns"
+          tabindex="0"
+          [class.selected]="o.id === selectedId()"
+          [attr.aria-selected]="o.id === selectedId()"
+          (click)="select(o)"
+          (keydown.enter)="select(o)"
+          (keydown.space)="select(o); $event.preventDefault()"
+        ></tr>
+      </table>
+      @if (!items().length && !loading()) {
+        <p class="empty">{{ storeId() === null ? i18n.t('stock.receipts.pickStore') : i18n.t('common.noData') }}</p>
+      }
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>{{ selected() ? selected()!.number : i18n.t('stock.receipts.process') }}</h2>
+    @if (selected(); as o) {
+      <p class="readonly">{{ i18n.t('stock.outlet') }} : <strong>{{ o.pointDeVente?.label }}</strong></p>
+      @for (r of rows(); track r.lineId; let ri = $index) {
+        <div class="process-line">
+          <p class="process-head">
+            <strong>{{ lookups.product(r.productId) }}</strong>
+            — {{ i18n.t('stock.orders.qty') }} {{ r.ordered }}, {{ i18n.t('stock.orders.delivered') }} {{ r.alreadyDelivered }}
+          </p>
+          @for (a of r.allocations; track $index; let ai = $index) {
+            <div class="alloc">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>{{ i18n.t('stock.batch') }}</mat-label>
+                <mat-select [value]="a.batchId" (selectionChange)="setAlloc(ri, ai, { batchId: $event.value })">
+                  @for (s of batchesFor(r.productId); track s.id) {
+                    <mat-option [value]="s.batchId">{{ s.batchNumber }} ({{ s.qteDisponible }})</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>{{ i18n.t('stock.receipts.deliver') }}</mat-label>
+                <input matInput type="number" min="0" step="1" [value]="a.quantity" (input)="onQty(ri, ai, $event)" />
+              </mat-form-field>
+              <button mat-button type="button" class="danger" (click)="removeAlloc(ri, ai)">{{ i18n.t('common.delete') }}</button>
+            </div>
+          }
+          <div class="actions">
+            <button mat-button type="button" (click)="addAlloc(ri)">{{ i18n.t('stock.receipts.addBatch') }}</button>
+            <span class="readonly">{{ i18n.t('stock.receipts.toDeliver') }} : {{ rowTotal(r) }} / {{ r.ordered - r.alreadyDelivered }}</span>
+          </div>
+        </div>
+      }
+      <div class="actions">
+        <button mat-flat-button type="button" [disabled]="!canReceive() || busy()" (click)="process()">
+          {{ i18n.t('stock.receipts.process') }}
+        </button>
+      </div>
+    } @else {
+      <p class="empty">{{ i18n.t('stock.receipts.select') }}</p>
+    }
+  </section>
+</div>

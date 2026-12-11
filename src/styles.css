@@ -1,1 +1,118 @@
-/* You can add global styles to this file, and also import other style files */
+/* Thèmes : la variable data-theme est posée sur <html> par ThemeService. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Émeraude (défaut, maquette d'origine) */
+:root,
+:root[data-theme='emerald'] {
+  color-scheme: light;
+  --sidebar-from: #2ed38a;
+  --sidebar-to: #0b6b35;
+  --sidebar-text: #ffffff;
+  --sidebar-hover: rgb(255 255 255 / 0.14);
+  --sidebar-active: rgb(255 255 255 / 0.26);
+  --sidebar-control-bg: #26b36f;
+  --sidebar-control-text: #ffffff;
+  --surface: #f4fbf8;
+  --card-bg: rgb(255 255 255 / 0.78);
+  --text: #12251c;
+  --text-muted: #3d5a4b;
+  --border: #b9d8c8;
+  --accent: #14a35e;
+  --accent-text: #ffffff;
+  --focus: #ffd54f;
+  --danger: #c62828;
+  --hero-from: #e6f7f0;
+  --hero-to: #bfe9d8;
+  --hero-glow: rgb(80 220 170 / 0.55);
+  --hero-cross: #8fdcc0;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --sidebar-from: #ffffff;
+  --sidebar-to: #eef2f7;
+  --sidebar-text: #1f2937;
+  --sidebar-hover: rgb(37 99 235 / 0.08);
+  --sidebar-active: rgb(37 99 235 / 0.16);
+  --sidebar-control-bg: #ffffff;
+  --sidebar-control-text: #1f2937;
+  --surface: #ffffff;
+  --card-bg: rgb(255 255 255 / 0.9);
+  --text: #111827;
+  --text-muted: #4b5563;
+  --border: #d1d5db;
+  --accent: #2563eb;
+  --accent-text: #ffffff;
+  --focus: #2563eb;
+  --danger: #b91c1c;
+  --hero-from: #f8fafc;
+  --hero-to: #dbe7f6;
+  --hero-glow: rgb(96 165 250 / 0.45);
+  --hero-cross: #bcd3f2;
+}
+
+:root[data-theme='ocean'] {
+  color-scheme: light;
+  --sidebar-from: #1e88e5;
+  --sidebar-to: #0a3a82;
+  --sidebar-text: #ffffff;
+  --sidebar-hover: rgb(255 255 255 / 0.14);
+  --sidebar-active: rgb(255 255 255 / 0.26);
+  --sidebar-control-bg: #1a78cc;
+  --sidebar-control-text: #ffffff;
+  --surface: #f2f8fe;
+  --card-bg: rgb(255 255 255 / 0.8);
+  --text: #0e2238;
+  --text-muted: #39546f;
+  --border: #b6d3ee;
+  --accent: #1565c0;
+  --accent-text: #ffffff;
+  --focus: #ffd54f;
+  --danger: #c62828;
+  --hero-from: #e3f1fd;
+  --hero-to: #b3d6f5;
+  --hero-glow: rgb(66 165 245 / 0.5);
+  --hero-cross: #8ec3f0;
+}
+
+:root[data-theme='sunset'] {
+  color-scheme: light;
+  --sidebar-from: #8e44ad;
+  --sidebar-to: #4a1a6b;
+  --sidebar-text: #ffffff;
+  --sidebar-hover: rgb(255 255 255 / 0.14);
+  --sidebar-active: rgb(255 140 60 / 0.4);
+  --sidebar-control-bg: #7b3a98;
+  --sidebar-control-text: #ffffff;
+  --surface: #fdf6f1;
+  --card-bg: rgb(255 255 255 / 0.8);
+  --text: #2d1a24;
+  --text-muted: #6b4a58;
+  --border: #e8cfc0;
+  --accent: #e8590c;
+  --accent-text: #ffffff;
+  --focus: #ffd54f;
+  --danger: #b71c1c;
+  --hero-from: #fff1e6;
+  --hero-to: #f5c9b0;
+  --hero-glow: rgb(255 140 60 / 0.45);
+  --hero-cross: #f0b08a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

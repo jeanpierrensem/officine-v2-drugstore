@@ -1,0 +1,99 @@
+@if (loading() || busy()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+<div class="layout">
+  <section class="panel">
+    <div class="toolbar">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter">
+        <mat-label>{{ i18n.t('sales.outlet') }}</mat-label>
+        <mat-select [value]="outletId()" (selectionChange)="setOutlet($event.value)">
+          @for (o of lookups.outlets(); track o.id) {
+            <mat-option [value]="o.id">{{ o.libelle }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <button mat-stroked-button type="button" (click)="shift(-1)" [attr.aria-label]="i18n.t('sales.planning.prev')">‹</button>
+      <button mat-stroked-button type="button" (click)="today()">{{ i18n.t('sales.planning.today') }}</button>
+      <button mat-stroked-button type="button" (click)="shift(1)" [attr.aria-label]="i18n.t('sales.planning.next')">›</button>
+    </div>
+
+    @if (outletId() === null) {
+      <p class="empty">{{ i18n.t('sales.planning.pickOutlet') }}</p>
+    } @else {
+      <div class="grid-wrap">
+        <table class="grid">
+          <thead>
+            <tr>
+              <th scope="col">{{ i18n.t('sales.seller') }}</th>
+              @for (d of days(); track d.key) {
+                <th scope="col">{{ dayLabel(d.date) }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of rows(); track r.userId) {
+              <tr>
+                <th scope="row">{{ r.name }}</th>
+                @for (d of days(); track d.key) {
+                  <td>
+                    @for (s of r.byDay.get(d.key) ?? []; track s.id) {
+                      <button
+                        type="button"
+                        class="chip"
+                        [class.selected]="s.id === selectedId()"
+                        [class.inactive]="s.actifCreneau === false"
+                        (click)="select(s)"
+                      >
+                        {{ timeRange(s) }}
+                      </button>
+                    }
+                    @if (canManage()) {
+                      <button type="button" class="add" (click)="newSlot(r.userId, d.date)" [attr.aria-label]="i18n.t('sales.planning.add')">+</button>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+        @if (!rows().length) {
+          <p class="empty">{{ i18n.t('common.noData') }}</p>
+        }
+      </div>
+    }
+  </section>
+
+  <section class="panel">
+    <h2>{{ selected() ? i18n.t('common.edit') : i18n.t('common.new') }}</h2>
+    <form class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ i18n.t('sales.seller') }}</mat-label>
+        <mat-select formControlName="appUserId">
+          @for (r of rows(); track r.userId) {
+            <mat-option [value]="r.userId">{{ r.name }}</mat-option>
+          }
+        </mat-select>
+        @if (form.controls.appUserId.hasError('required')) {
+          <mat-error>{{ i18n.t('form.required') }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ i18n.t('sales.planning.start') }}</mat-label>
+        <input matInput type="datetime-local" formControlName="debut" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ i18n.t('sales.planning.end') }}</mat-label>
+        <input matInput type="datetime-local" formControlName="fin" />
+      </mat-form-field>
+      <mat-checkbox formControlName="actifCreneau">{{ i18n.t('sales.planning.active') }}</mat-checkbox>
+      <div class="actions">
+        <button mat-flat-button type="submit" [disabled]="!canManage() || busy() || outletId() === null">{{ i18n.t('common.save') }}</button>
+        <button mat-stroked-button type="button" (click)="clear()">{{ i18n.t('common.new') }}</button>
+        <button mat-stroked-button type="button" class="danger" [disabled]="!selected() || !canManage() || busy()" (click)="remove()">
+          {{ i18n.t('common.delete') }}
+        </button>
+      </div>
+    </form>
+  </section>
+</div>

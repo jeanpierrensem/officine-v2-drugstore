@@ -1,0 +1,99 @@
+@if (loading() || busy()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+<div class="layout">
+  <section class="panel" [attr.aria-label]="i18n.t('org.tab.sites')">
+    <div class="toolbar">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
+        <mat-label>{{ i18n.t('common.search') }}</mat-label>
+        <input matInput type="search" [value]="search()" (input)="onSearch($event)" />
+      </mat-form-field>
+      <button mat-stroked-button type="button" [disabled]="!selected()" (click)="viewOutlets()">
+        {{ i18n.t('org.sites.viewOutlets') }}
+      </button>
+    </div>
+
+    <div class="table-wrap">
+      <table mat-table [dataSource]="filtered()" class="table">
+        <ng-container matColumnDef="code">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('org.code') }}</th>
+          <td mat-cell *matCellDef="let s">{{ s.code }}</td>
+        </ng-container>
+        <ng-container matColumnDef="libelle">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('org.libelle') }}</th>
+          <td mat-cell *matCellDef="let s">{{ s.libelle }}</td>
+        </ng-container>
+        <ng-container matColumnDef="actif">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('org.active') }}</th>
+          <td mat-cell *matCellDef="let s">{{ i18n.t(s.actif ? 'common.yes' : 'common.no') }}</td>
+        </ng-container>
+        <ng-container matColumnDef="store">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('org.tab.stores') }}</th>
+          <td mat-cell *matCellDef="let s">{{ storeLabel(s) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="responsable">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('org.sites.responsible') }}</th>
+          <td mat-cell *matCellDef="let s">{{ userLabel(s.responsableUserId) }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+        <tr
+          mat-row
+          *matRowDef="let s; columns: columns"
+          tabindex="0"
+          [class.selected]="s.id === selectedId()"
+          [attr.aria-selected]="s.id === selectedId()"
+          (click)="select(s)"
+          (keydown.enter)="select(s)"
+          (keydown.space)="select(s); $event.preventDefault()"
+        ></tr>
+      </table>
+      @if (!filtered().length && !loading()) {
+        <p class="empty">{{ i18n.t('common.noData') }}</p>
+      }
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>{{ selected() ? i18n.t('common.edit') : i18n.t('common.new') }}</h2>
+    <form class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ i18n.t('org.code') }}</mat-label>
+        <input matInput formControlName="code" />
+        @if (form.controls.code.hasError('required')) {
+          <mat-error>{{ i18n.t('form.required') }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ i18n.t('org.libelle') }}</mat-label>
+        <input matInput formControlName="libelle" />
+        @if (form.controls.libelle.hasError('required')) {
+          <mat-error>{{ i18n.t('form.required') }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ i18n.t('org.sites.responsible') }}</mat-label>
+        <mat-select formControlName="responsableUserId">
+          <mat-option [value]="null">—</mat-option>
+          @for (o of userOptions(); track o.id) {
+            <mat-option [value]="o.id">{{ o.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-checkbox formControlName="actif">{{ i18n.t('org.active') }}</mat-checkbox>
+      <div class="actions">
+        <button mat-flat-button type="submit" [disabled]="!canManage() || busy()">{{ i18n.t('common.save') }}</button>
+        <button mat-stroked-button type="button" (click)="clear()">{{ i18n.t('common.new') }}</button>
+        <button
+          mat-stroked-button
+          type="button"
+          class="danger"
+          [disabled]="!selected() || !canDelete() || busy()"
+          (click)="remove()"
+        >
+          {{ i18n.t('common.delete') }}
+        </button>
+      </div>
+    </form>
+  </section>
+</div>

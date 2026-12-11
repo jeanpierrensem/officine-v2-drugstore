@@ -1,0 +1,233 @@
+@if (loading() || busy()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+<div class="layout">
+  <section class="panel" [attr.aria-label]="i18n.t('proc.tab.products')">
+    <div class="toolbar">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
+        <mat-label>{{ i18n.t('common.search') }}</mat-label>
+        <input matInput type="search" [value]="search()" (input)="onSearch($event)" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter">
+        <mat-label>{{ i18n.t('ref.product.category') }}</mat-label>
+        <mat-select [value]="categoryFilter()" (selectionChange)="categoryFilter.set($event.value)">
+          <mat-option [value]="null">{{ i18n.t('common.all') }}</mat-option>
+          @for (c of refs().categories; track c.id) {
+            <mat-option [value]="c.id">{{ label(c) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <button mat-stroked-button type="button" [disabled]="!filtered().length || busy()" (click)="exportPdf()">
+        {{ i18n.t('users.export') }}
+      </button>
+    </div>
+
+    <div class="table-wrap">
+      <table mat-table [dataSource]="filtered()" class="table">
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('ref.product.name') }}</th>
+          <td mat-cell *matCellDef="let p">{{ p.name }}</td>
+        </ng-container>
+        <ng-container matColumnDef="codeBar">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('ref.product.codeBar') }}</th>
+          <td mat-cell *matCellDef="let p">{{ p.codeBar }}</td>
+        </ng-container>
+        <ng-container matColumnDef="famille">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('proc.products.family') }}</th>
+          <td mat-cell *matCellDef="let p">{{ p.famille }}</td>
+        </ng-container>
+        <ng-container matColumnDef="category">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('ref.product.category') }}</th>
+          <td mat-cell *matCellDef="let p">{{ p.category?.label }}</td>
+        </ng-container>
+        <ng-container matColumnDef="section">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('proc.products.section') }}</th>
+          <td mat-cell *matCellDef="let p">{{ p.section?.label }}</td>
+        </ng-container>
+        <ng-container matColumnDef="dosage">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('proc.products.dosage') }}</th>
+          <td mat-cell *matCellDef="let p">{{ p.dosage }}</td>
+        </ng-container>
+        <ng-container matColumnDef="stock">
+          <th mat-header-cell *matHeaderCellDef class="num">{{ i18n.t('ref.product.stock') }}</th>
+          <td mat-cell *matCellDef="let p" class="num">{{ p.stockQuantity }}</td>
+        </ng-container>
+        <ng-container matColumnDef="cost">
+          <th mat-header-cell *matHeaderCellDef class="num">{{ i18n.t('proc.products.cost') }}</th>
+          <td mat-cell *matCellDef="let p" class="num">{{ money(p.latestCostPrice) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="sell">
+          <th mat-header-cell *matHeaderCellDef class="num">{{ i18n.t('proc.products.sell') }}</th>
+          <td mat-cell *matCellDef="let p" class="num">{{ money(p.latestSellPrice) }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+        <tr
+          mat-row
+          *matRowDef="let p; columns: columns"
+          tabindex="0"
+          [class.selected]="p.id === selectedId()"
+          [attr.aria-selected]="p.id === selectedId()"
+          (click)="select(p)"
+          (keydown.enter)="select(p)"
+          (keydown.space)="select(p); $event.preventDefault()"
+        ></tr>
+      </table>
+      @if (!filtered().length && !loading()) {
+        <p class="empty">{{ i18n.t('common.noData') }}</p>
+      }
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>{{ selected() ? i18n.t('common.edit') : i18n.t('common.new') }}</h2>
+
+    <div class="photo-box">
+      <div class="photo">
+        @if (photoUrl(); as url) {
+          <img [src]="url" [alt]="i18n.t('proc.products.photo')" />
+        } @else {
+          <span aria-hidden="true">💊</span>
+        }
+      </div>
+      <div class="photo-actions">
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="!selected() || !canManage() || !!photoUrl() || busy()"
+          (click)="photoInput.click()"
+        >
+          {{ i18n.t('users.photo.choose') }}
+        </button>
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="!selected() || !canManage() || !photoUrl() || busy()"
+          (click)="removePhoto()"
+        >
+          {{ i18n.t('users.photo.remove') }}
+        </button>
+        <button mat-stroked-button type="button" [disabled]="!selected() || busy()" (click)="printSheet()">
+          {{ i18n.t('proc.products.print') }}
+        </button>
+        <input #photoInput type="file" accept="image/*" hidden (change)="onPhotoPicked($event)" />
+      </div>
+    </div>
+
+    <form class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ i18n.t('ref.product.name') }}</mat-label>
+        <input matInput formControlName="name" />
+        @if (form.controls.name.hasError('required')) {
+          <mat-error>{{ i18n.t('form.required') }}</mat-error>
+        }
+      </mat-form-field>
+      <div class="two-cols">
+        <mat-form-field appearance="outline">
+          <mat-label>{{ i18n.t('ref.product.codeBar') }}</mat-label>
+          <input matInput formControlName="codeBar" />
+          @if (form.controls.codeBar.hasError('required')) {
+            <mat-error>{{ i18n.t('form.required') }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ i18n.t('proc.products.dosage') }}</mat-label>
+          <input matInput formControlName="dosage" />
+        </mat-form-field>
+      </div>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ i18n.t('proc.products.family') }}</mat-label>
+        <input matInput formControlName="famille" />
+      </mat-form-field>
+      <div class="two-cols">
+        <mat-form-field appearance="outline">
+          <mat-label>{{ i18n.t('ref.product.category') }}</mat-label>
+          <mat-select formControlName="categoryId">
+            <mat-option [value]="null">—</mat-option>
+            @for (c of refs().categories; track c.id) {
+              <mat-option [value]="c.id">{{ label(c) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ i18n.t('proc.products.type') }}</mat-label>
+          <mat-select formControlName="drugTypeId">
+            <mat-option [value]="null">—</mat-option>
+            @for (c of refs().types; track c.id) {
+              <mat-option [value]="c.id">{{ label(c) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ i18n.t('proc.products.form') }}</mat-label>
+          <mat-select formControlName="formId">
+            <mat-option [value]="null">—</mat-option>
+            @for (c of refs().forms; track c.id) {
+              <mat-option [value]="c.id">{{ label(c) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ i18n.t('proc.products.section') }}</mat-label>
+          <mat-select formControlName="sectionId">
+            <mat-option [value]="null">—</mat-option>
+            @for (c of refs().sections; track c.id) {
+              <mat-option [value]="c.id">{{ label(c) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ i18n.t('proc.products.packaging') }}</mat-label>
+          <mat-select formControlName="packagingId">
+            <mat-option [value]="null">—</mat-option>
+            @for (c of refs().packagings; track c.id) {
+              <mat-option [value]="c.id">{{ label(c) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ i18n.t('org.site') }}</mat-label>
+          <mat-select formControlName="siteId">
+            <mat-option [value]="null">—</mat-option>
+            @for (s of refs().sites; track s.id) {
+              <mat-option [value]="s.id">{{ s.libelle || s.code }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ i18n.t('proc.products.thresholds') }}</mat-label>
+        <mat-select formControlName="thresholdIds" multiple>
+          @for (t of refs().thresholds; track t.id) {
+            <mat-option [value]="t.id">{{ label(t) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      @if (selected(); as p) {
+        <p class="readonly">
+          {{ i18n.t('ref.product.stock') }} : <strong>{{ p.stockQuantity ?? '—' }}</strong> ·
+          {{ i18n.t('proc.products.cost') }} : <strong>{{ money(p.latestCostPrice) || '—' }}</strong> ·
+          {{ i18n.t('proc.products.sell') }} : <strong>{{ money(p.latestSellPrice) || '—' }}</strong>
+          @if (p.latestBatch?.label; as lot) {
+            · {{ i18n.t('ref.tab.batches') }} : <strong>{{ lot }}</strong>
+          }
+        </p>
+      }
+
+      <div class="actions">
+        <button mat-flat-button type="submit" [disabled]="!canManage() || busy()">{{ i18n.t('common.save') }}</button>
+        <button mat-stroked-button type="button" (click)="clear()">{{ i18n.t('common.new') }}</button>
+        <button
+          mat-stroked-button
+          type="button"
+          class="danger"
+          [disabled]="!selected() || !canDelete() || busy()"
+          (click)="remove()"
+        >
+          {{ i18n.t('common.delete') }}
+        </button>
+      </div>
+    </form>
+  </section>
+</div>

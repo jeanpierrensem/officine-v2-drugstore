@@ -1,0 +1,91 @@
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+<section class="panel movements" [attr.aria-label]="i18n.t('stock.tab.movements')">
+  <div class="toolbar">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter">
+      <mat-label>{{ i18n.t('stock.outlet') }}</mat-label>
+      <mat-select [value]="outletFilter()" (selectionChange)="setOutlet($event.value)">
+        <mat-option [value]="null">{{ i18n.t('common.all') }}</mat-option>
+        @for (o of lookups.outlets(); track o.id) {
+          <mat-option [value]="o.id">{{ o.libelle }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter">
+      <mat-label>{{ i18n.t('stock.mv.type') }}</mat-label>
+      <mat-select [value]="typeFilter()" (selectionChange)="typeFilter.set($event.value)">
+        <mat-option [value]="null">{{ i18n.t('common.all') }}</mat-option>
+        @for (t of types; track t) {
+          <mat-option [value]="t">{{ i18n.t('stock.type.' + t) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter">
+      <mat-label>{{ i18n.t('stock.from') }}</mat-label>
+      <input matInput type="date" [value]="from()" (input)="onFrom($event)" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter">
+      <mat-label>{{ i18n.t('stock.to') }}</mat-label>
+      <input matInput type="date" [value]="to()" (input)="onTo($event)" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
+      <mat-label>{{ i18n.t('common.search') }}</mat-label>
+      <input matInput type="search" [value]="search()" (input)="onSearch($event)" />
+    </mat-form-field>
+    <button mat-stroked-button type="button" (click)="reload()">{{ i18n.t('stock.refresh') }}</button>
+  </div>
+
+  <div class="table-wrap">
+    <table mat-table [dataSource]="filtered()" class="table">
+      <ng-container matColumnDef="date">
+        <th mat-header-cell *matHeaderCellDef>{{ i18n.t('proc.orders.date') }}</th>
+        <td mat-cell *matCellDef="let m">{{ m.dateMouvement?.replace('T', ' ').slice(0, 16) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="type">
+        <th mat-header-cell *matHeaderCellDef>{{ i18n.t('stock.mv.type') }}</th>
+        <td mat-cell *matCellDef="let m">{{ i18n.t('stock.type.' + m.typeMouvement) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="product">
+        <th mat-header-cell *matHeaderCellDef>{{ i18n.t('stock.product') }}</th>
+        <td mat-cell *matCellDef="let m">{{ lookups.product(m.productId) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="batch">
+        <th mat-header-cell *matHeaderCellDef>{{ i18n.t('stock.batch') }}</th>
+        <td mat-cell *matCellDef="let m">{{ m.batchLabel }}</td>
+      </ng-container>
+      <ng-container matColumnDef="qty">
+        <th mat-header-cell *matHeaderCellDef class="num">{{ i18n.t('stock.mv.qty') }}</th>
+        <td mat-cell *matCellDef="let m" class="num" [class.expired]="m.quantiteAlgebrique < 0">
+          {{ m.quantiteAlgebrique > 0 ? '+' : '' }}{{ m.quantiteAlgebrique }}
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="cost">
+        <th mat-header-cell *matHeaderCellDef class="num">{{ i18n.t('stock.cost') }}</th>
+        <td mat-cell *matCellDef="let m" class="num">{{ money(m.costPrice) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="sell">
+        <th mat-header-cell *matHeaderCellDef class="num">{{ i18n.t('stock.sell') }}</th>
+        <td mat-cell *matCellDef="let m" class="num">{{ money(m.sellPrice) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="outlet">
+        <th mat-header-cell *matHeaderCellDef>{{ i18n.t('stock.outlet') }}</th>
+        <td mat-cell *matCellDef="let m">{{ lookups.outlet(m.pointDeVenteId) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="reference">
+        <th mat-header-cell *matHeaderCellDef>{{ i18n.t('stock.mv.reference') }}</th>
+        <td mat-cell *matCellDef="let m">{{ m.referenceType }}{{ m.referenceId ? ' #' + m.referenceId : '' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="comment">
+        <th mat-header-cell *matHeaderCellDef>{{ i18n.t('stock.comment') }}</th>
+        <td mat-cell *matCellDef="let m">{{ m.commentaire }}</td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+      <tr mat-row *matRowDef="let m; columns: columns"></tr>
+    </table>
+    @if (!filtered().length && !loading()) {
+      <p class="empty">{{ i18n.t('common.noData') }}</p>
+    }
+  </div>
+</section>

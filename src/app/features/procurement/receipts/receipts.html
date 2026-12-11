@@ -1,0 +1,123 @@
+@if (loading() || busy()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+<div class="layout">
+  <section class="panel" [attr.aria-label]="i18n.t('proc.tab.receipts')">
+    <div class="toolbar">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
+        <mat-label>{{ i18n.t('common.search') }}</mat-label>
+        <input matInput type="search" [value]="search()" (input)="onSearch($event)" />
+      </mat-form-field>
+    </div>
+
+    <div class="table-wrap">
+      <table mat-table [dataSource]="filtered()" class="table">
+        <ng-container matColumnDef="line">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('proc.receipts.line') }}</th>
+          <td mat-cell *matCellDef="let r">{{ lineLabel(r) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="received">
+          <th mat-header-cell *matHeaderCellDef class="num">{{ i18n.t('proc.receipts.received') }}</th>
+          <td mat-cell *matCellDef="let r" class="num">{{ r.receivedQuantity }}</td>
+        </ng-container>
+        <ng-container matColumnDef="missing">
+          <th mat-header-cell *matHeaderCellDef class="num">{{ i18n.t('proc.receipts.missing') }}</th>
+          <td mat-cell *matCellDef="let r" class="num" [class.expired]="r.missingQuantity > 0">{{ r.missingQuantity }}</td>
+        </ng-container>
+        <ng-container matColumnDef="date">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('proc.orders.date') }}</th>
+          <td mat-cell *matCellDef="let r">{{ r.date?.replace('T', ' ').slice(0, 16) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="user">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('proc.receipts.receivedBy') }}</th>
+          <td mat-cell *matCellDef="let r">{{ r.user?.label }}</td>
+        </ng-container>
+        <ng-container matColumnDef="observation">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('proc.receipts.observation') }}</th>
+          <td mat-cell *matCellDef="let r">{{ r.observation }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+        <tr
+          mat-row
+          *matRowDef="let r; columns: columns"
+          tabindex="0"
+          [class.selected]="r.id === selectedId()"
+          [attr.aria-selected]="r.id === selectedId()"
+          (click)="select(r)"
+          (keydown.enter)="select(r)"
+          (keydown.space)="select(r); $event.preventDefault()"
+        ></tr>
+      </table>
+      @if (!filtered().length && !loading()) {
+        <p class="empty">{{ i18n.t('common.noData') }}</p>
+      }
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>{{ selected() ? i18n.t('common.edit') : i18n.t('common.new') }}</h2>
+    <form class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      @if (selected(); as r) {
+        <p class="readonly">{{ i18n.t('proc.receipts.line') }} : <strong>{{ lineLabel(r) }}</strong></p>
+      } @else {
+        <mat-form-field appearance="outline">
+          <mat-label>{{ i18n.t('proc.receipts.order') }}</mat-label>
+          <mat-select [value]="orderId()" (selectionChange)="pickOrder($event.value)">
+            @for (o of orders(); track o.id) {
+              <mat-option [value]="o.id">{{ o.number }} — {{ o.orderDate }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ i18n.t('proc.receipts.line') }}</mat-label>
+          <mat-select formControlName="ordersDetailsId" (selectionChange)="pickLine($event.value)">
+            @for (l of orderLines(); track l.id) {
+              <mat-option [value]="l.id">{{ orderLineLabel(l) }}</mat-option>
+            }
+          </mat-select>
+          @if (form.controls.ordersDetailsId.hasError('required')) {
+            <mat-error>{{ i18n.t('form.required') }}</mat-error>
+          }
+        </mat-form-field>
+      }
+      <div class="two-cols">
+        <mat-form-field appearance="outline">
+          <mat-label>{{ i18n.t('proc.receipts.received') }}</mat-label>
+          <input matInput type="number" min="0" step="1" formControlName="receivedQuantity" (input)="onReceivedChange()" />
+          @if (form.controls.receivedQuantity.invalid) {
+            <mat-error>{{ i18n.t('form.integer') }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ i18n.t('proc.receipts.missing') }}</mat-label>
+          <input matInput type="number" min="0" step="1" formControlName="missingQuantity" />
+          @if (form.controls.missingQuantity.invalid) {
+            <mat-error>{{ i18n.t('form.integer') }}</mat-error>
+          }
+        </mat-form-field>
+      </div>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ i18n.t('proc.orders.date') }}</mat-label>
+        <input matInput type="datetime-local" formControlName="date" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ i18n.t('proc.receipts.observation') }}</mat-label>
+        <textarea matInput rows="2" formControlName="observation"></textarea>
+      </mat-form-field>
+      <div class="actions">
+        <button mat-flat-button type="submit" [disabled]="!canManage() || busy()">{{ i18n.t('common.save') }}</button>
+        <button mat-stroked-button type="button" (click)="clear()">{{ i18n.t('common.new') }}</button>
+        <button
+          mat-stroked-button
+          type="button"
+          class="danger"
+          [disabled]="!selected() || !canDelete() || busy()"
+          (click)="remove()"
+        >
+          {{ i18n.t('common.delete') }}
+        </button>
+      </div>
+    </form>
+  </section>
+</div>

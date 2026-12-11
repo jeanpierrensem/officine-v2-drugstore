@@ -1,0 +1,38 @@
+<main class="login-page">
+  <app-login-backdrop />
+  <form class="login-card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <span class="logo" aria-hidden="true"></span>
+    <h1>{{ i18n.t('app.name') }}</h1>
+    <p class="subtitle">{{ i18n.t('login.title') }}</p>
+
+    <mat-form-field appearance="outline">
+      <mat-label>{{ i18n.t('login.username') }}</mat-label>
+      <input matInput formControlName="username" autocomplete="username" autofocus />
+      @if (form.controls.username.touched && form.controls.username.hasError('required')) {
+        <mat-error>{{ i18n.t('form.required') }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>{{ i18n.t('login.password') }}</mat-label>
+      <input matInput type="password" formControlName="password" autocomplete="current-password" />
+      @if (form.controls.password.touched && form.controls.password.hasError('required')) {
+        <mat-error>{{ i18n.t('form.required') }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-checkbox formControlName="rememberMe">{{ i18n.t('login.remember') }}</mat-checkbox>
+
+    @if (error(); as msg) {
+      <p class="error" role="alert">{{ msg }}</p>
+    }
+
+    <button mat-flat-button type="submit" [disabled]="busy()">
+      @if (busy()) {
+        <mat-spinner diameter="20" />
+      } @else {
+        {{ i18n.t('login.submit') }}
+      }
+    </button>
+  </form>
+</main>

@@ -1,0 +1,229 @@
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+<div class="head">
+  <app-period-filter (changed)="onPeriod($event)" />
+  <button type="button" class="refresh" (click)="reload()">{{ i18n.t('stock.refresh') }}</button>
+</div>
+
+@if (data(); as d) {
+  @if (d.magasinCentralLibelle) {
+    <p class="sub">{{ i18n.t('stock.store') }} : <strong>{{ d.magasinCentralLibelle }}</strong> · {{ d.dtDebut }} → {{ d.dtFin }}</p>
+  }
+
+  @if (kpis(); as k) {
+    <div class="kpis">
+      <article class="kpi hero">
+        <span class="ico"><svg viewBox="0 0 24 24"><path [attr.d]="icons.ca" /></svg></span>
+        <h3>{{ i18n.t('pil.kpi.ca') }}</h3>
+        <p class="value">{{ money(k.caTotal) }}</p>
+        @if (evolution(k.evolutionCaPct)) {
+          <p class="pill" [class]="'pill ' + trend(k.evolutionCaPct)">{{ trend(k.evolutionCaPct) === 'up' ? '▲' : trend(k.evolutionCaPct) === 'down' ? '▼' : '■' }} {{ evolution(k.evolutionCaPct) }}</p>
+        }
+      </article>
+      <article class="kpi">
+        <span class="ico"><svg viewBox="0 0 24 24"><path [attr.d]="icons.tickets" /></svg></span>
+        <h3>{{ i18n.t('pil.kpi.tickets') }}</h3>
+        <p class="value">{{ k.nombreTickets ?? 0 | number }}</p>
+        @if (evolution(k.evolutionTicketsPct)) {
+          <p [class]="'pill ' + trend(k.evolutionTicketsPct)">{{ trend(k.evolutionTicketsPct) === 'up' ? '▲' : trend(k.evolutionTicketsPct) === 'down' ? '▼' : '■' }} {{ evolution(k.evolutionTicketsPct) }}</p>
+        }
+      </article>
+      <article class="kpi">
+        <span class="ico"><svg viewBox="0 0 24 24"><path [attr.d]="icons.margin" /></svg></span>
+        <h3>{{ i18n.t('pil.kpi.margin') }}</h3>
+        <p class="value">{{ money(k.margeBrute) }}</p>
+        @if (k.tauxMargePct != null) {
+          <p class="pill flat">{{ k.tauxMargePct | number: '1.0-1' }} %</p>
+        }
+      </article>
+      <article class="kpi">
+        <span class="ico"><svg viewBox="0 0 24 24"><path [attr.d]="icons.bons" /></svg></span>
+        <h3>{{ i18n.t('pil.kpi.bons') }}</h3>
+        <p class="value">{{ k.bonsEnAttenteMc ?? 0 }}</p>
+      </article>
+      <article class="kpi" [class.warn]="(k.alertesStockPdv ?? 0) > 0">
+        <span class="ico"><svg viewBox="0 0 24 24"><path [attr.d]="icons.alert" /></svg></span>
+        <h3>{{ i18n.t('pil.kpi.alertsPdv') }}</h3>
+        <p class="value">{{ k.alertesStockPdv ?? 0 }}</p>
+      </article>
+      <article class="kpi" [class.warn]="(k.alertesStockCentral ?? 0) > 0">
+        <span class="ico"><svg viewBox="0 0 24 24"><path [attr.d]="icons.alert" /></svg></span>
+        <h3>{{ i18n.t('pil.kpi.alertsCentral') }}</h3>
+        <p class="value">{{ k.alertesStockCentral ?? 0 }}</p>
+      </article>
+    </div>
+  }
+
+  <div class="grid">
+    <section class="card span2">
+      <h2>{{ i18n.t('pil.caTrend') }}</h2>
+      @if (caSeries().length) {
+        <app-area-chart [points]="caSeries()" [format]="fmt" [label]="i18n.t('pil.caTrend')" />
+      } @else {
+        <p class="empty">{{ i18n.t('common.noData') }}</p>
+      }
+    </section>
+
+    <section class="card">
+      <h2>{{ i18n.t('pil.caByOutlet') }}</h2>
+      @if (donutItems().length) {
+        <app-donut-chart [items]="donutItems()" [format]="fmt" [label]="i18n.t('pil.caByOutlet')" [centerBottom]="i18n.t('pil.ca')" />
+      } @else {
+        <p class="empty">{{ i18n.t('common.noData') }}</p>
+      }
+    </section>
+
+    <section class="card span2">
+      <h2>{{ i18n.t('pil.topProducts') }}</h2>
+      @for (t of d.topProduits ?? []; track t.productId) {
+        <div class="rank">
+          <span class="n">{{ t.rang }}</span>
+          <div class="body">
+            <div class="line">
+              <span class="name">{{ t.libelle }}</span>
+              <span class="amt">{{ money(t.chiffreAffaires) }}</span>
+            </div>
+            <span class="bar"><span class="fill" [style.width.%]="topWidth(t.chiffreAffaires)"></span></span>
+            <span class="meta">
+              {{ t.quantiteVendue }} {{ i18n.t('pil.sold') }} ·
+              <span [class.bad]="(t.stockRestant ?? 1) <= 0">{{ i18n.t('pil.stockLeft') }} : {{ t.stockRestant ?? '—' }}</span>
+            </span>
+          </div>
+        </div>
+      } @empty {
+        <p class="empty">{{ i18n.t('common.noData') }}</p>
+      }
+    </section>
+
+    <section class="card">
+      <h2>{{ i18n.t('pil.bonsPerDay') }}</h2>
+      @if (bonsSeries().length) {
+        <app-column-chart [points]="bonsSeries()" [label]="i18n.t('pil.bonsPerDay')" />
+      } @else {
+        <p class="empty">{{ i18n.t('common.noData') }}</p>
+      }
+    </section>
+
+    <section class="card">
+      <h2>{{ i18n.t('pil.alerts') }}</h2>
+      <ul class="alerts">
+        @for (a of alerts(); track $index) {
+          <li [class.crit]="a.severite === 'CRITIQUE' || a.severite === 'HAUTE'">
+            <span class="dot"></span>
+            <span><strong>{{ a.libelle }}</strong>@if (a.detail) { <span class="muted"> — {{ a.detail }}</span> }</span>
+          </li>
+        } @empty {
+          <li class="ok"><span class="dot"></span>{{ i18n.t('pil.noAlert') }}</li>
+        }
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>{{ i18n.t('pil.lateBons') }}</h2>
+      <table class="t">
+        <thead>
+          <tr>
+            <th>{{ i18n.t('proc.orders.number') }}</th>
+            <th>{{ i18n.t('stock.outlet') }}</th>
+            <th class="num">{{ i18n.t('pil.hours') }}</th>
+            <th>{{ i18n.t('pil.priority') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (b of d.bonsEnRetard ?? []; track b.id) {
+            <tr>
+              <td>{{ b.number }}</td>
+              <td>{{ b.pointDeVenteLibelle }}</td>
+              <td class="num bad">{{ b.heuresEnAttente }}</td>
+              <td>{{ b.priorite }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (!(d.bonsEnRetard ?? []).length) {
+        <p class="empty">{{ i18n.t('pil.noLate') }}</p>
+      }
+    </section>
+
+    <section class="card">
+      <h2>{{ i18n.t('pil.pendingBons') }}</h2>
+      <table class="t">
+        <thead>
+          <tr>
+            <th>{{ i18n.t('proc.orders.number') }}</th>
+            <th>{{ i18n.t('stock.outlet') }}</th>
+            <th>{{ i18n.t('proc.orders.status') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (b of d.bonsEnCours ?? []; track b.id) {
+            <tr>
+              <td>{{ b.number }}</td>
+              <td>{{ b.pointDeVenteLibelle }}</td>
+              <td><span class="tag">{{ i18n.t('stock.status.' + b.statut) }}</span></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (!(d.bonsEnCours ?? []).length) {
+        <p class="empty">{{ i18n.t('common.noData') }}</p>
+      }
+    </section>
+
+    <section class="card span2">
+      <h2>{{ i18n.t('pil.recentSales') }}</h2>
+      <table class="t">
+        <thead>
+          <tr>
+            <th>{{ i18n.t('proc.orders.number') }}</th>
+            <th>{{ i18n.t('sales.date') }}</th>
+            <th>{{ i18n.t('stock.outlet') }}</th>
+            <th class="num">{{ i18n.t('sales.total') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (v of d.dernieresVentes ?? []; track v.id) {
+            <tr>
+              <td>{{ v.number }}</td>
+              <td>{{ v.dateVente }}</td>
+              <td>{{ v.pointDeVenteLibelle }}</td>
+              <td class="num">{{ money(v.totalPrice) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (!(d.dernieresVentes ?? []).length) {
+        <p class="empty">{{ i18n.t('common.noData') }}</p>
+      }
+    </section>
+
+    <section class="card span2">
+      <h2>{{ i18n.t('pil.recentMovements') }}</h2>
+      <table class="t">
+        <thead>
+          <tr>
+            <th>{{ i18n.t('sales.date') }}</th>
+            <th>{{ i18n.t('stock.mv.type') }}</th>
+            <th>{{ i18n.t('stock.product') }}</th>
+            <th class="num">{{ i18n.t('stock.mv.qty') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (m of d.mouvementsRecents ?? []; track m.id) {
+            <tr>
+              <td>{{ m.dateMouvement?.replace('T', ' ')?.slice(0, 16) }}</td>
+              <td>{{ i18n.t('stock.type.' + m.typeMouvement) }}</td>
+              <td>{{ m.productName }}</td>
+              <td class="num" [class.bad]="m.quantiteAlgebrique < 0">{{ m.quantiteAlgebrique > 0 ? '+' : '' }}{{ m.quantiteAlgebrique }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (!(d.mouvementsRecents ?? []).length) {
+        <p class="empty">{{ i18n.t('common.noData') }}</p>
+      }
+    </section>
+  </div>
+}

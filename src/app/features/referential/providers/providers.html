@@ -1,0 +1,101 @@
+@if (loading() || busy()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+<div class="layout">
+  <section class="panel" [attr.aria-label]="i18n.t('ref.tab.providers')">
+    <div class="toolbar">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
+        <mat-label>{{ i18n.t('common.search') }}</mat-label>
+        <input matInput type="search" [value]="search()" (input)="onSearch($event)" />
+      </mat-form-field>
+      <button mat-stroked-button type="button" [disabled]="!selected()" (click)="viewLots()">
+        {{ i18n.t('ref.providers.viewLots') }}
+      </button>
+    </div>
+
+    <div class="table-wrap">
+      <table mat-table [dataSource]="filtered()" class="table">
+        <ng-container matColumnDef="code">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('ref.code') }}</th>
+          <td mat-cell *matCellDef="let p">{{ p.code }}</td>
+        </ng-container>
+        <ng-container matColumnDef="designation">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('ref.designation') }}</th>
+          <td mat-cell *matCellDef="let p">{{ p.designation }}</td>
+        </ng-container>
+        <ng-container matColumnDef="address">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('ref.address') }}</th>
+          <td mat-cell *matCellDef="let p">{{ p.address }}</td>
+        </ng-container>
+        <ng-container matColumnDef="phone">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('users.phone') }}</th>
+          <td mat-cell *matCellDef="let p">{{ p.phoneNumber }}</td>
+        </ng-container>
+        <ng-container matColumnDef="email">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('users.email') }}</th>
+          <td mat-cell *matCellDef="let p">{{ p.email }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+        <tr
+          mat-row
+          *matRowDef="let p; columns: columns"
+          tabindex="0"
+          [class.selected]="p.id === selectedId()"
+          [attr.aria-selected]="p.id === selectedId()"
+          (click)="select(p)"
+          (keydown.enter)="select(p)"
+          (keydown.space)="select(p); $event.preventDefault()"
+        ></tr>
+      </table>
+      @if (!filtered().length && !loading()) {
+        <p class="empty">{{ i18n.t('common.noData') }}</p>
+      }
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>{{ selected() ? i18n.t('common.edit') : i18n.t('common.new') }}</h2>
+    <form class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ i18n.t('ref.code') }}</mat-label>
+        <input matInput formControlName="code" />
+        @if (form.controls.code.hasError('required')) {
+          <mat-error>{{ i18n.t('form.required') }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ i18n.t('ref.designation') }}</mat-label>
+        <input matInput formControlName="designation" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ i18n.t('ref.address') }}</mat-label>
+        <input matInput formControlName="address" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ i18n.t('users.phone') }}</mat-label>
+        <input matInput type="tel" formControlName="phoneNumber" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ i18n.t('users.email') }}</mat-label>
+        <input matInput type="email" formControlName="email" />
+        @if (form.controls.email.hasError('email')) {
+          <mat-error>{{ i18n.t('form.email') }}</mat-error>
+        }
+      </mat-form-field>
+      <div class="actions">
+        <button mat-flat-button type="submit" [disabled]="!canManage() || busy()">{{ i18n.t('common.save') }}</button>
+        <button mat-stroked-button type="button" (click)="clear()">{{ i18n.t('common.new') }}</button>
+        <button
+          mat-stroked-button
+          type="button"
+          class="danger"
+          [disabled]="!selected() || !canDelete() || busy()"
+          (click)="remove()"
+        >
+          {{ i18n.t('common.delete') }}
+        </button>
+      </div>
+    </form>
+  </section>
+</div>
