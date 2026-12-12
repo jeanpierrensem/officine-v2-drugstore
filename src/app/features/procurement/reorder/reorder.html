@@ -1,0 +1,129 @@
+@if (loading() || busy()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+<section class="panel" [attr.aria-label]="i18n.t('proc.tab.reorder')">
+  <p class="help">{{ i18n.t('reorder.help') }}</p>
+
+  <div class="toolbar">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="short">
+      <mat-label>{{ i18n.t('reorder.history') }}</mat-label>
+      <input matInput type="number" min="7" max="365" [value]="historyDays()" (change)="setNumber('history', $event)" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="short">
+      <mat-label>{{ i18n.t('reorder.lead') }}</mat-label>
+      <input matInput type="number" min="0" max="90" [value]="leadTimeDays()" (change)="setNumber('lead', $event)" />
+    </mat-form-field>
+    <mat-checkbox [checked]="includeOk()" (change)="includeOk.set($event.checked)">
+      {{ i18n.t('reorder.includeOk') }}
+    </mat-checkbox>
+    <mat-checkbox [checked]="seasonality()" (change)="seasonality.set($event.checked)">
+      {{ i18n.t('reorder.seasonality') }}
+    </mat-checkbox>
+    <button mat-stroked-button type="button" (click)="reload()" [disabled]="loading()">
+      {{ i18n.t('reorder.refresh') }}
+    </button>
+  </div>
+
+  <div class="table-wrap">
+    <table mat-table [dataSource]="rows()" class="table">
+      <ng-container matColumnDef="select">
+        <th mat-header-cell *matHeaderCellDef>
+          <mat-checkbox
+            [checked]="allSelected()"
+            [aria-label]="i18n.t('reorder.selectAll')"
+            (change)="toggleAll($event.checked)"
+          />
+        </th>
+        <td mat-cell *matCellDef="let r">
+          @if (r.suggestedQty > 0) {
+            <mat-checkbox [checked]="selected().has(r.productId)" (change)="toggle(r, $event.checked)" />
+          }
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="product">
+        <th mat-header-cell *matHeaderCellDef>{{ i18n.t('reorder.product') }}</th>
+        <td mat-cell *matCellDef="let r">{{ r.productLabel }}</td>
+      </ng-container>
+      <ng-container matColumnDef="provider">
+        <th mat-header-cell *matHeaderCellDef>{{ i18n.t('ref.provider') }}</th>
+        <td mat-cell *matCellDef="let r">{{ r.providerLabel ?? '—' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="lead">
+        <th mat-header-cell *matHeaderCellDef class="num">{{ i18n.t('reorder.leadCol') }}</th>
+        <td mat-cell *matCellDef="let r" class="num">{{ r.leadTimeDays }}</td>
+      </ng-container>
+      <ng-container matColumnDef="urgency">
+        <th mat-header-cell *matHeaderCellDef>{{ i18n.t('reorder.urgency') }}</th>
+        <td mat-cell *matCellDef="let r">
+          <span class="badge" [attr.data-urgency]="r.urgency">{{ urgencyLabel(r.urgency) }}</span>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="stock">
+        <th mat-header-cell *matHeaderCellDef class="num">{{ i18n.t('reorder.stock') }}</th>
+        <td mat-cell *matCellDef="let r" class="num">{{ r.stockTotal }}</td>
+      </ng-container>
+      <ng-container matColumnDef="pending">
+        <th mat-header-cell *matHeaderCellDef class="num">{{ i18n.t('reorder.pending') }}</th>
+        <td mat-cell *matCellDef="let r" class="num">{{ r.pendingQty }}</td>
+      </ng-container>
+      <ng-container matColumnDef="avg">
+        <th mat-header-cell *matHeaderCellDef class="num">{{ i18n.t('reorder.avg') }}</th>
+        <td mat-cell *matCellDef="let r" class="num">{{ r.avgDailySales }}</td>
+      </ng-container>
+      <ng-container matColumnDef="season">
+        <th mat-header-cell *matHeaderCellDef class="num">{{ i18n.t('reorder.season') }}</th>
+        <td mat-cell *matCellDef="let r" class="num" [attr.data-trend]="trend(r)" [attr.title]="i18n.t('reorder.seasonHint')">
+          {{ season(r) }}
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="cover">
+        <th mat-header-cell *matHeaderCellDef class="num">{{ i18n.t('reorder.cover') }}</th>
+        <td mat-cell *matCellDef="let r" class="num">{{ r.daysOfCover ?? '—' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="rop">
+        <th mat-header-cell *matHeaderCellDef class="num">{{ i18n.t('reorder.rop') }}</th>
+        <td mat-cell *matCellDef="let r" class="num">{{ r.reorderPoint }}</td>
+      </ng-container>
+      <ng-container matColumnDef="qty">
+        <th mat-header-cell *matHeaderCellDef class="num">{{ i18n.t('reorder.qty') }}</th>
+        <td mat-cell *matCellDef="let r" class="num">
+          @if (r.suggestedQty > 0) {
+            <input
+              class="qty"
+              type="number"
+              min="1"
+              [value]="qty(r)"
+              [attr.aria-label]="i18n.t('reorder.qty') + ' ' + r.productLabel"
+              (change)="setQty(r, $event)"
+            />
+          } @else {
+            0
+          }
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+      <tr mat-row *matRowDef="let r; columns: columns"></tr>
+    </table>
+    @if (!rows().length && !loading()) {
+      <p class="empty">{{ i18n.t('common.noData') }}</p>
+    }
+  </div>
+
+  @if (canCreate()) {
+    <div class="toolbar order-bar">
+      <span class="count">{{ selectedLabel() }}</span>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter">
+        <mat-label>{{ i18n.t('ref.provider') }}</mat-label>
+        <mat-select [placeholder]="i18n.t('reorder.providerAuto')" [value]="providerId()" (selectionChange)="providerId.set($event.value)">
+          @for (p of providers(); track p.id) {
+            <mat-option [value]="p.id">{{ providerName(p) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <button mat-flat-button type="button" (click)="createOrder()" [disabled]="busy() || selected().size === 0">
+        {{ i18n.t('reorder.createOrder') }}
+      </button>
+    </div>
+  }
+</section>

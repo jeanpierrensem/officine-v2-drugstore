@@ -1,0 +1,80 @@
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+<section class="panel" [attr.aria-label]="i18n.t('pil.tab.anomalies')">
+  <p class="help">{{ i18n.t('anomaly.help') }}</p>
+
+  <div class="kpis">
+    <div class="kpi" data-severity="HIGH">
+      <span class="kpi-label">{{ i18n.t('anomaly.severity.HIGH') }}</span>
+      <strong class="kpi-value">{{ bySeverity().HIGH }}</strong>
+    </div>
+    <div class="kpi" data-severity="MEDIUM">
+      <span class="kpi-label">{{ i18n.t('anomaly.severity.MEDIUM') }}</span>
+      <strong class="kpi-value">{{ bySeverity().MEDIUM }}</strong>
+    </div>
+    @for (c of categories; track c) {
+      <button
+        type="button"
+        class="kpi kpi-btn"
+        [class.active]="category() === c"
+        [attr.aria-pressed]="category() === c"
+        (click)="category.set(category() === c ? null : c)"
+      >
+        <span class="kpi-label">{{ i18n.t('anomaly.category.' + c) }}</span>
+        <strong class="kpi-value">{{ byCategory()[c] }}</strong>
+      </button>
+    }
+  </div>
+
+  <div class="toolbar">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter">
+      <mat-label>{{ i18n.t('anomaly.window') }}</mat-label>
+      <mat-select [value]="days()" (selectionChange)="setDays($event.value)">
+        @for (w of windows; track w) {
+          <mat-option [value]="w">{{ w }} {{ i18n.t('expiry.days') }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <button mat-stroked-button type="button" (click)="reload()" [disabled]="loading()">
+      {{ i18n.t('reorder.refresh') }}
+    </button>
+  </div>
+
+  <div class="table-wrap">
+    <table mat-table [dataSource]="filtered()" class="table">
+      <ng-container matColumnDef="severity">
+        <th mat-header-cell *matHeaderCellDef>{{ i18n.t('anomaly.severity') }}</th>
+        <td mat-cell *matCellDef="let a">
+          <span class="badge" [attr.data-severity]="a.severity">{{ i18n.t('anomaly.severity.' + a.severity) }}</span>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="type">
+        <th mat-header-cell *matHeaderCellDef>{{ i18n.t('anomaly.kind') }}</th>
+        <td mat-cell *matCellDef="let a">{{ typeLabel(a) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="date">
+        <th mat-header-cell *matHeaderCellDef>{{ i18n.t('proc.orders.date') }}</th>
+        <td mat-cell *matCellDef="let a">{{ a.date }}</td>
+      </ng-container>
+      <ng-container matColumnDef="subject">
+        <th mat-header-cell *matHeaderCellDef>{{ i18n.t('anomaly.subject') }}</th>
+        <td mat-cell *matCellDef="let a">{{ a.subject }}</td>
+      </ng-container>
+      <ng-container matColumnDef="detail">
+        <th mat-header-cell *matHeaderCellDef>{{ i18n.t('anomaly.detail') }}</th>
+        <td mat-cell *matCellDef="let a">{{ detail(a) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="reference">
+        <th mat-header-cell *matHeaderCellDef>{{ i18n.t('anomaly.reference') }}</th>
+        <td mat-cell *matCellDef="let a">{{ a.reference }}</td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+      <tr mat-row *matRowDef="let a; columns: columns"></tr>
+    </table>
+    @if (!filtered().length && !loading()) {
+      <p class="empty">{{ i18n.t('anomaly.none') }}</p>
+    }
+  </div>
+</section>

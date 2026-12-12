@@ -11,6 +11,7 @@ import { I18nService } from '../../../core/i18n.service';
 import { Ui } from '../../../shared/ui.service';
 import { StockLookups } from '../stock-lookups';
 import { CentralStockApi, InternalOrdersApi } from '../stock.api';
+import { fefoAllocations, sortFefo } from '../fefo';
 import { CentralStock, InternalOrder, STOCK_PATH } from '../stock.models';
 
 interface Allocation {
@@ -90,7 +91,7 @@ export class InternalReceipts {
 
   /** Lots disponibles du magasin pour un produit (affichés avec la quantité en stock). */
   protected batchesFor(productId: number): CentralStock[] {
-    return this.stock().filter((s) => s.productId === productId && s.batchId != null && s.qteDisponible > 0);
+    return sortFefo(this.stock().filter((s) => s.productId === productId && s.batchId != null && s.qteDisponible > 0));
   }
 
   protected select(o: InternalOrder): void {
@@ -100,13 +101,14 @@ export class InternalReceipts {
         const productId = l.product?.id ?? 0;
         const delivered = l.quantityDelivered ?? 0;
         const remaining = Math.max(0, l.quantity - delivered);
-        const first = this.batchesFor(productId)[0];
+        // FEFO : on propose d'abord les lots qui expirent le plus tôt.
+        const fefo = fefoAllocations(this.batchesFor(productId), remaining);
         return {
           lineId: l.id,
           productId,
           ordered: l.quantity,
           alreadyDelivered: delivered,
-          allocations: remaining > 0 ? [{ batchId: first?.batchId ?? null, quantity: Math.min(remaining, first?.qteDisponible ?? remaining) }] : [],
+          allocations: remaining > 0 ? (fefo.length ? fefo : [{ batchId: null, quantity: remaining }]) : [],
         };
       }),
     );

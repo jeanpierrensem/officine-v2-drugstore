@@ -1,0 +1,220 @@
+@if (loading() || busy()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+<div class="layout">
+  <section class="panel" [attr.aria-label]="i18n.t('stock.tab.returns')">
+    @if (canManage()) {
+      <div class="toolbar">
+        <button mat-flat-button type="button" (click)="openNew()" [disabled]="busy()">{{ i18n.t('returns.new') }}</button>
+      </div>
+    }
+    <div class="table-wrap">
+      <table mat-table [dataSource]="items()" class="table">
+        <ng-container matColumnDef="number">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('returns.number') }}</th>
+          <td mat-cell *matCellDef="let r">{{ r.number }}</td>
+        </ng-container>
+        <ng-container matColumnDef="date">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('proc.orders.date') }}</th>
+          <td mat-cell *matCellDef="let r">{{ r.date }}</td>
+        </ng-container>
+        <ng-container matColumnDef="provider">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('ref.provider') }}</th>
+          <td mat-cell *matCellDef="let r">{{ r.providerLabel }}</td>
+        </ng-container>
+        <ng-container matColumnDef="source">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('returns.source') }}</th>
+          <td mat-cell *matCellDef="let r">{{ sourceLabel(r) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="value">
+          <th mat-header-cell *matHeaderCellDef class="num">{{ i18n.t('expiry.value') }}</th>
+          <td mat-cell *matCellDef="let r" class="num">{{ money(r.totalValue) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="statut">
+          <th mat-header-cell *matHeaderCellDef>{{ i18n.t('proc.orders.status') }}</th>
+          <td mat-cell *matCellDef="let r">
+            <span class="badge" [attr.data-status]="r.statut">{{ statusLabel(r.statut) }}</span>
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+        <tr
+          mat-row
+          *matRowDef="let r; columns: columns"
+          tabindex="0"
+          [class.selected]="r.id === selectedId()"
+          [attr.aria-selected]="r.id === selectedId()"
+          (click)="select(r)"
+          (keydown.enter)="select(r)"
+          (keydown.space)="select(r); $event.preventDefault()"
+        ></tr>
+      </table>
+      @if (!items().length && !loading()) {
+        <p class="empty">{{ i18n.t('common.noData') }}</p>
+      }
+    </div>
+  </section>
+
+  <section class="panel">
+    @if (formOpen()) {
+      <h2>{{ editingId() ? i18n.t('returns.edit') : i18n.t('returns.new') }}</h2>
+      <div class="form">
+        <mat-form-field appearance="outline">
+          <mat-label>{{ i18n.t('ref.provider') }}</mat-label>
+          <mat-select [value]="form().providerId" (selectionChange)="setProvider($event.value)">
+            @for (p of providers(); track p.id) {
+              <mat-option [value]="p.id">{{ providerName(p) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ i18n.t('returns.sourceType') }}</mat-label>
+          <mat-select [value]="form().sourceType" (selectionChange)="setSourceType($event.value)" [disabled]="!!editingId()">
+            <mat-option value="CENTRAL">{{ i18n.t('returns.central') }}</mat-option>
+            <mat-option value="PDV">{{ i18n.t('returns.pdv') }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ i18n.t('returns.source') }}</mat-label>
+          <mat-select [value]="form().sourceId" (selectionChange)="setSource($event.value)" [disabled]="!!editingId()">
+            @for (s of sources(); track s.id) {
+              <mat-option [value]="s.id">{{ s.libelle }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ i18n.t('returns.motifLabel') }}</mat-label>
+          <mat-select [value]="form().motif" (selectionChange)="patch({ motif: $event.value })">
+            @for (m of motifs; track m) {
+              <mat-option [value]="m">{{ i18n.t('returns.motif.' + m) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ i18n.t('returns.comment') }}</mat-label>
+          <input matInput maxlength="512" [value]="form().commentaire" (input)="patch({ commentaire: $any($event.target).value })" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>{{ i18n.t('returns.addLot') }}</mat-label>
+          <mat-select [value]="null" (selectionChange)="addLot($event.value)" [disabled]="!addable().length">
+            @for (o of addable(); track o.productId + '|' + o.batchId) {
+              <mat-option [value]="o">
+                {{ o.productLabel }} — {{ o.batchNumber }}{{ o.expiredDate ? ' (' + o.expiredDate + ')' : '' }} · {{ o.available }}
+              </mat-option>
+            }
+          </mat-select>
+          @if (form().sourceId === null) {
+            <mat-hint>{{ i18n.t('returns.pickSourceFirst') }}</mat-hint>
+          }
+        </mat-form-field>
+
+        @if (form().lines.length) {
+          <div class="table-wrap">
+            <table mat-table [dataSource]="form().lines" class="table">
+              <ng-container matColumnDef="product">
+                <th mat-header-cell *matHeaderCellDef>{{ i18n.t('reorder.product') }}</th>
+                <td mat-cell *matCellDef="let l">{{ l.productLabel }}</td>
+              </ng-container>
+              <ng-container matColumnDef="batch">
+                <th mat-header-cell *matHeaderCellDef>{{ i18n.t('stock.batch') }}</th>
+                <td mat-cell *matCellDef="let l">{{ l.batchNumber }}</td>
+              </ng-container>
+              <ng-container matColumnDef="expiry">
+                <th mat-header-cell *matHeaderCellDef>{{ i18n.t('ref.batches.expiry') }}</th>
+                <td mat-cell *matCellDef="let l">{{ l.expiredDate }}</td>
+              </ng-container>
+              <ng-container matColumnDef="available">
+                <th mat-header-cell *matHeaderCellDef class="num">{{ i18n.t('returns.available') }}</th>
+                <td mat-cell *matCellDef="let l" class="num">{{ l.available }}</td>
+              </ng-container>
+              <ng-container matColumnDef="quantity">
+                <th mat-header-cell *matHeaderCellDef class="num">{{ i18n.t('stock.orders.qty') }}</th>
+                <td mat-cell *matCellDef="let l; let i = index" class="num">
+                  <input
+                    class="qty"
+                    type="number"
+                    min="1"
+                    [max]="l.available"
+                    [value]="l.quantity"
+                    [attr.aria-label]="i18n.t('stock.orders.qty') + ' ' + l.productLabel"
+                    (input)="setQty(i, $event)"
+                  />
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="actions">
+                <th mat-header-cell *matHeaderCellDef></th>
+                <td mat-cell *matCellDef="let l; let i = index">
+                  <button mat-button type="button" class="danger" (click)="removeLine(i)">{{ i18n.t('common.delete') }}</button>
+                </td>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="formColumns"></tr>
+              <tr mat-row *matRowDef="let l; columns: formColumns"></tr>
+            </table>
+          </div>
+        }
+
+        <div class="actions">
+          <button mat-flat-button type="button" (click)="save()" [disabled]="busy() || !canManage()">{{ i18n.t('common.save') }}</button>
+          <button mat-stroked-button type="button" (click)="closeForm()">{{ i18n.t('returns.cancelEdit') }}</button>
+        </div>
+      </div>
+    } @else if (selected(); as r) {
+      <h2>{{ r.number }}</h2>
+      <p class="meta">
+        {{ r.providerLabel }} · {{ sourceLabel(r) }}<br />
+        {{ i18n.t('returns.motif.' + (r.motif ?? 'AUTRE')) }}
+        @if (r.commentaire) {
+          — {{ r.commentaire }}
+        }
+      </p>
+      <div class="table-wrap">
+        <table mat-table [dataSource]="r.lines" class="table">
+          <ng-container matColumnDef="product">
+            <th mat-header-cell *matHeaderCellDef>{{ i18n.t('reorder.product') }}</th>
+            <td mat-cell *matCellDef="let l">{{ l.productLabel }}</td>
+          </ng-container>
+          <ng-container matColumnDef="batch">
+            <th mat-header-cell *matHeaderCellDef>{{ i18n.t('stock.batch') }}</th>
+            <td mat-cell *matCellDef="let l">{{ l.batchNumber }}</td>
+          </ng-container>
+          <ng-container matColumnDef="expiry">
+            <th mat-header-cell *matHeaderCellDef>{{ i18n.t('ref.batches.expiry') }}</th>
+            <td mat-cell *matCellDef="let l">{{ l.expiredDate }}</td>
+          </ng-container>
+          <ng-container matColumnDef="quantity">
+            <th mat-header-cell *matHeaderCellDef class="num">{{ i18n.t('stock.orders.qty') }}</th>
+            <td mat-cell *matCellDef="let l" class="num">{{ l.quantity }}</td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="lineColumns"></tr>
+          <tr mat-row *matRowDef="let l; columns: lineColumns"></tr>
+        </table>
+      </div>
+      @if (editable()) {
+        <p class="warn">{{ i18n.t('returns.draftHint') }}</p>
+      }
+      <div class="actions">
+        <button mat-stroked-button type="button" (click)="openEdit()" [disabled]="!editable() || !canManage() || busy()">
+          {{ i18n.t('common.edit') }}
+        </button>
+        <button mat-flat-button type="button" (click)="validate()" [disabled]="!editable() || !canValidate() || busy()">
+          {{ i18n.t('returns.validate') }}
+        </button>
+        <button mat-stroked-button type="button" (click)="cancel()" [disabled]="!editable() || !canManage() || busy()">
+          {{ i18n.t('returns.cancel') }}
+        </button>
+        <button
+          mat-stroked-button
+          type="button"
+          class="danger"
+          (click)="remove()"
+          [disabled]="!editable() || !canManage() || busy()"
+        >
+          {{ i18n.t('common.delete') }}
+        </button>
+      </div>
+    } @else {
+      <p class="empty">{{ i18n.t('returns.pick') }}</p>
+    }
+  </section>
+</div>

@@ -1,0 +1,121 @@
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+<div class="head">
+  <app-period-filter (changed)="onPeriod($event)" />
+  <div class="head">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ i18n.t('abc.criterion') }}</mat-label>
+      <mat-select [value]="criterion()" (selectionChange)="setCriterion($event.value)">
+        <mat-option value="CA">{{ i18n.t('abc.criterion.CA') }}</mat-option>
+        <mat-option value="MARGE">{{ i18n.t('abc.criterion.MARGE') }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="short">
+      <mat-label>{{ i18n.t('abc.thresholdA') }}</mat-label>
+      <input matInput type="number" min="1" max="99" [value]="thresholdA()" (change)="setThreshold('A', $event)" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="short">
+      <mat-label>{{ i18n.t('abc.thresholdB') }}</mat-label>
+      <input matInput type="number" min="2" max="100" [value]="thresholdB()" (change)="setThreshold('B', $event)" />
+    </mat-form-field>
+  </div>
+</div>
+@if (!thresholdsOk()) {
+  <p class="warn" role="alert">{{ i18n.t('abc.badThresholds') }}</p>
+}
+
+<p class="help">{{ i18n.t('abc.help') }}</p>
+@if (unknownCost() > 0) {
+  <p class="warn">{{ i18n.t('abc.unknownCost').replace('{n}', '' + unknownCost()) }}</p>
+}
+
+<div class="abc-cards">
+  @for (c of classes; track c) {
+    <button
+      type="button"
+      class="abc-card"
+      [attr.data-class]="c"
+      [class.active]="classFilter() === c"
+      [attr.aria-pressed]="classFilter() === c"
+      (click)="classFilter.set(classFilter() === c ? null : c)"
+    >
+      <span class="abc-title">{{ i18n.t('abc.class') }} {{ c }}</span>
+      <strong class="abc-main">{{ summary(c)?.products ?? 0 }} {{ i18n.t('abc.products') }}</strong>
+      <span class="abc-sub">
+        {{ pct(summary(c)?.productShare ?? 0) }} {{ i18n.t('abc.ofProducts') }}
+      </span>
+      <span class="abc-sub">
+        {{ pct(summary(c)?.valueShare ?? 0) }} {{ i18n.t('abc.ofValue') }} · {{ money(summary(c)?.value) }}
+      </span>
+    </button>
+  }
+</div>
+
+<section class="card">
+  <h2>{{ i18n.t('abc.pareto') }}</h2>
+  @if (lines().length) {
+    <svg viewBox="0 0 640 215" class="pareto" role="img" [attr.aria-label]="i18n.t('abc.pareto')">
+      @for (g of [0, 25, 50, 75, 100]; track g) {
+        <line [attr.x1]="chart.left" [attr.x2]="chart.right" [attr.y1]="chart.bottom - (g / 100) * (chart.bottom - chart.top)" [attr.y2]="chart.bottom - (g / 100) * (chart.bottom - chart.top)" class="grid" />
+        <text [attr.x]="chart.left - 6" [attr.y]="chart.bottom - (g / 100) * (chart.bottom - chart.top) + 3" class="axis" text-anchor="end">{{ g }}%</text>
+      }
+      @for (b of geometry().bars; track $index) {
+        <rect [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="b.h" rx="2" [attr.data-class]="b.abcClass" class="bar">
+          <title>{{ b.label }} — {{ money(b.value) }}</title>
+        </rect>
+      }
+      <line [attr.x1]="chart.left" [attr.x2]="chart.right" [attr.y1]="geometry().yA" [attr.y2]="geometry().yA" class="guide" />
+      <line [attr.x1]="chart.left" [attr.x2]="chart.right" [attr.y1]="geometry().yB" [attr.y2]="geometry().yB" class="guide" />
+      <text [attr.x]="chart.right + 2" [attr.y]="geometry().yA + 3" class="axis">A</text>
+      <text [attr.x]="chart.right + 2" [attr.y]="geometry().yB + 3" class="axis">B</text>
+      <polyline [attr.points]="geometry().curve" class="curve" />
+      <text [attr.x]="chart.left" [attr.y]="205" class="axis">{{ i18n.t('abc.axisHint') }}</text>
+    </svg>
+    @if (geometry().hidden > 0) {
+      <p class="help">{{ i18n.t('abc.hidden').replace('{n}', '' + geometry().hidden) }}</p>
+    }
+  } @else if (!loading()) {
+    <p class="empty">{{ i18n.t('common.noData') }}</p>
+  }
+</section>
+
+<section class="card">
+  <h2>{{ i18n.t('abc.detail') }}</h2>
+  <div class="table-wrap">
+    <table mat-table [dataSource]="filtered()" class="table">
+      <ng-container matColumnDef="rank">
+        <th mat-header-cell *matHeaderCellDef>#</th>
+        <td mat-cell *matCellDef="let l">{{ l.rank }}</td>
+      </ng-container>
+      <ng-container matColumnDef="product">
+        <th mat-header-cell *matHeaderCellDef>{{ i18n.t('stock.product') }}</th>
+        <td mat-cell *matCellDef="let l">{{ l.label }}</td>
+      </ng-container>
+      <ng-container matColumnDef="value">
+        <th mat-header-cell *matHeaderCellDef class="num">{{ i18n.t('abc.criterion.' + criterion()) }}</th>
+        <td mat-cell *matCellDef="let l" class="num">{{ money(l.value) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="share">
+        <th mat-header-cell *matHeaderCellDef class="num">{{ i18n.t('abc.share') }}</th>
+        <td mat-cell *matCellDef="let l" class="num">{{ pct(l.share) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="cumulative">
+        <th mat-header-cell *matHeaderCellDef class="num">{{ i18n.t('abc.cumulative') }}</th>
+        <td mat-cell *matCellDef="let l" class="num">{{ pct(l.cumulativeShare) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="class">
+        <th mat-header-cell *matHeaderCellDef>{{ i18n.t('abc.class') }}</th>
+        <td mat-cell *matCellDef="let l">
+          <span class="badge" [attr.data-class]="l.abcClass">{{ l.abcClass }}</span>
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+      <tr mat-row *matRowDef="let l; columns: columns"></tr>
+    </table>
+    @if (!filtered().length && !loading()) {
+      <p class="empty">{{ i18n.t('common.noData') }}</p>
+    }
+  </div>
+</section>

@@ -3,15 +3,17 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { AuthService } from '../../core/auth/auth.service';
 import { I18nService } from '../../core/i18n.service';
 import { CentralStockScreen } from './central/central-stock';
+import { ExpiryScreen } from './expiry/expiry';
 import { InternalOrders } from './internal-orders/internal-orders';
 import { InternalReceipts } from './internal-receipts/internal-receipts';
 import { Movements } from './movements/movements';
 import { PdvStockScreen } from './pdv/pdv-stock';
+import { SupplierReturns } from './returns/returns';
 import { STOCK_PATH } from './stock.models';
 
 @Component({
   selector: 'app-stock',
-  imports: [MatTabsModule, CentralStockScreen, PdvStockScreen, Movements, InternalOrders, InternalReceipts],
+  imports: [MatTabsModule, CentralStockScreen, PdvStockScreen, Movements, InternalOrders, InternalReceipts, ExpiryScreen, SupplierReturns],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -25,6 +27,16 @@ import { STOCK_PATH } from './stock.models';
         @if (canReceipts()) {
           <mat-tab [label]="i18n.t('stock.tab.receipts')">
             <ng-template matTabContent><app-internal-receipts /></ng-template>
+          </mat-tab>
+        }
+        @if (canCentral()) {
+          <mat-tab [label]="i18n.t('stock.tab.expiry')">
+            <ng-template matTabContent><app-expiry /></ng-template>
+          </mat-tab>
+        }
+        @if (canReturns()) {
+          <mat-tab [label]="i18n.t('stock.tab.returns')">
+            <ng-template matTabContent><app-supplier-returns /></ng-template>
           </mat-tab>
         }
         @if (canPdv()) {
@@ -65,5 +77,6 @@ export class Stock {
   protected readonly canReceipts = computed(() => this.auth.screenAllowed(STOCK_PATH.receipts));
   protected readonly canPdv = computed(() => this.auth.pathAllowed(STOCK_PATH.pdv) || this.auth.pathAllowed(STOCK_PATH.pdvManage));
   protected readonly canOrders = computed(() => this.auth.screenAllowed(STOCK_PATH.orders));
+  protected readonly canReturns = computed(() => this.auth.screenAllowed(STOCK_PATH.returns));
   protected readonly canMovements = computed(() => this.auth.screenAllowed(STOCK_PATH.movements));
 }

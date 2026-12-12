@@ -12,6 +12,7 @@ import {
   ProductRequest,
   Receipt,
   ReceiptRequest,
+  ReorderSuggestion,
 } from './procurement.models';
 
 @Injectable({ providedIn: 'root' })
@@ -57,4 +58,18 @@ export class ReceiptsApi {
   create = (dto: ReceiptRequest): Observable<Receipt> => this.http.post<Receipt>(`${API_BASE}/receipt-details`, dto);
   update = (dto: ReceiptRequest): Observable<Receipt> => this.http.put<Receipt>(`${API_BASE}/receipt-details`, dto);
   delete = (id: number): Observable<void> => this.http.delete<void>(`${API_BASE}/receipt-details/${id}`);
+}
+
+@Injectable({ providedIn: 'root' })
+export class ReorderApi {
+  private readonly http = inject(HttpClient);
+  suggestions = (
+    historyDays: number,
+    leadTimeDays: number,
+    includeOk: boolean,
+    seasonality: boolean,
+  ): Observable<ReorderSuggestion[]> =>
+    this.http.get<ReorderSuggestion[]>(`${API_BASE}/reappro/suggestions`, {
+      params: { historyDays, leadTimeDays, includeOk, seasonality },
+    });
 }

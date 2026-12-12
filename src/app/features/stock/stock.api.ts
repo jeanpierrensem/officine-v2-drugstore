@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE } from '../../core/auth/auth.models';
 import {
+  ExpiryAlert,
   CentralAdjustRequest,
   CentralStock,
   CentralStockRequest,
@@ -13,13 +14,19 @@ import {
   PdvStock,
   PdvStockRequest,
   ProcessRequest,
+  PdvLot,
+  RebuildResult,
   StockMovement,
   SuggestedLine,
+  SupplierReturn,
+  SupplierReturnRequest,
 } from './stock.models';
 
 @Injectable({ providedIn: 'root' })
 export class CentralStockApi {
   private readonly http = inject(HttpClient);
+  expiryAlerts = (horizonDays: number): Observable<ExpiryAlert[]> =>
+    this.http.get<ExpiryAlert[]>(`${API_BASE}/stock-central/expiry-alerts`, { params: { horizonDays } });
   list = (): Observable<CentralStock[]> => this.http.get<CentralStock[]>(`${API_BASE}/stock-central`);
   byStore = (id: number): Observable<CentralStock[]> =>
     this.http.get<CentralStock[]>(`${API_BASE}/stock-central/by-magasin/${id}`);
@@ -81,4 +88,26 @@ export class InternalOrdersApi {
   process = (dto: ProcessRequest): Observable<InternalOrder> =>
     this.http.post<InternalOrder>(`${this.url}/traiter`, dto);
   delete = (id: number): Observable<void> => this.http.delete<void>(`${this.url}/${id}`);
+}
+
+@Injectable({ providedIn: 'root' })
+export class SupplierReturnsApi {
+  private readonly http = inject(HttpClient);
+  private readonly url = `${API_BASE}/retours-fournisseur`;
+  list = (): Observable<SupplierReturn[]> => this.http.get<SupplierReturn[]>(this.url);
+  create = (dto: SupplierReturnRequest): Observable<SupplierReturn> => this.http.post<SupplierReturn>(this.url, dto);
+  update = (id: number, dto: SupplierReturnRequest): Observable<SupplierReturn> =>
+    this.http.put<SupplierReturn>(`${this.url}/${id}`, dto);
+  validate = (id: number): Observable<SupplierReturn> => this.http.post<SupplierReturn>(`${this.url}/${id}/valider`, {});
+  cancel = (id: number): Observable<SupplierReturn> => this.http.post<SupplierReturn>(`${this.url}/${id}/annuler`, {});
+  delete = (id: number): Observable<void> => this.http.delete<void>(`${this.url}/${id}`);
+}
+
+@Injectable({ providedIn: 'root' })
+export class PdvLotsApi {
+  private readonly http = inject(HttpClient);
+  list = (pointDeVenteId: number): Observable<PdvLot[]> =>
+    this.http.get<PdvLot[]>(`${API_BASE}/stock-pdv/lots`, { params: { pointDeVenteId } });
+  /** Crée les lots manquants du stock existant d'après l'historique des mouvements. */
+  rebuild = (): Observable<RebuildResult> => this.http.post<RebuildResult>(`${API_BASE}/stock-pdv/lots/rebuild`, {});
 }

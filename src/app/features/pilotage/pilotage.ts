@@ -4,11 +4,13 @@ import { I18nService } from '../../core/i18n.service';
 import { CaTop } from './analysis/ca-top';
 import { Margins } from './analysis/margins';
 import { Rhythm } from './analysis/rhythm';
+import { Abc } from './abc/abc';
+import { Anomalies } from './anomalies/anomalies';
 import { Dashboard } from './dashboard/dashboard';
 
 @Component({
   selector: 'app-pilotage',
-  imports: [MatTabsModule, Dashboard, CaTop, Margins, Rhythm],
+  imports: [MatTabsModule, Dashboard, CaTop, Margins, Rhythm, Abc, Anomalies],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -25,6 +27,12 @@ import { Dashboard } from './dashboard/dashboard';
         </mat-tab>
         <mat-tab [label]="i18n.t('pil.tab.rhythm')">
           <ng-template matTabContent><app-rhythm /></ng-template>
+        </mat-tab>
+        <mat-tab [label]="i18n.t('pil.tab.abc')">
+          <ng-template matTabContent><app-abc /></ng-template>
+        </mat-tab>
+        <mat-tab [label]="i18n.t('pil.tab.anomalies')">
+          <ng-template matTabContent><app-anomalies /></ng-template>
         </mat-tab>
       </mat-tab-group>
     </section>

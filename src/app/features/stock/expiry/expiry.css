@@ -1,0 +1,86 @@
+.help {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+}
+
+.kpi-btn {
+  cursor: pointer;
+}
+
+.kpi-btn:hover,
+.kpi-btn:focus-visible {
+  border-color: var(--accent);
+}
+
+.kpi-btn.active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+}
+
+.kpi-label {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.kpi-value {
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--text);
+}
+
+.badge[data-action='WITHDRAW'] {
+  background: color-mix(in srgb, var(--danger) 22%, transparent);
+  color: var(--danger);
+}
+
+.badge[data-action='RETURN'] {
+  background: color-mix(in srgb, #f59e0b 25%, transparent);
+}
+
+.badge[data-action='PROMOTE'] {
+  background: color-mix(in srgb, #3b82f6 22%, transparent);
+}
+
+.hint {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.order-bar {
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.count {
+  margin-right: auto;
+  color: var(--text-muted);
+}

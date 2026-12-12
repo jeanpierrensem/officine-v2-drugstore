@@ -20,6 +20,9 @@ export const STOCK_PATH = {
   ordersCancel: 'nav.stock.pdv.internal_orders.cancel',
   ordersDelete: 'nav.stock.pdv.internal_orders.delete',
   movements: 'nav.stock.movements',
+  returns: 'nav.stock.returns',
+  returnsManage: 'nav.stock.returns.manage',
+  returnsValidate: 'nav.stock.returns.validate',
 } as const;
 
 export const MOVEMENT_TYPES = [
@@ -41,6 +44,9 @@ export interface CentralStock {
   productId: number;
   batchId?: number | null;
   batchNumber?: string | null;
+  /** Date limite du lot (yyyy-MM-dd). */
+  expiredDate?: string | null;
+  providerId?: number | null;
   qteDisponible: number;
   costPrice?: number | null;
   sellPrice?: number | null;
@@ -209,3 +215,86 @@ export const NEXT_STATUSES: Record<InternalOrderStatus, InternalOrderStatus[]> =
   TRAITE: [],
   ANNULE: [],
 };
+
+export type ExpiryAction = 'WITHDRAW' | 'RETURN' | 'PROMOTE' | 'SELL_FIRST';
+
+/** Lot proche de sa date limite (GET /api/stock-central/expiry-alerts). */
+export interface ExpiryAlert {
+  productId: number;
+  productLabel: string;
+  locationType: 'CENTRAL' | 'PDV';
+  magasinCentralId: number | null;
+  pointDeVenteId: number | null;
+  locationLabel: string | null;
+  batchId: number;
+  batchNumber: string | null;
+  expiredDate: string;
+  daysLeft: number;
+  qteDisponible: number;
+  avgDailySales: number;
+  expectedSold: number;
+  atRiskQty: number;
+  costPrice: number | null;
+  valueAtRisk: number | null;
+  providerId: number | null;
+  providerLabel: string | null;
+  action: ExpiryAction;
+}
+
+export type ReturnStatus = 'BROUILLON' | 'VALIDE' | 'ANNULE';
+
+export interface SupplierReturnLine {
+  id: number;
+  productId: number;
+  productLabel: string;
+  batchId: number;
+  batchNumber: string | null;
+  expiredDate: string | null;
+  quantity: number;
+  unitCost: number | null;
+}
+
+/** Document de retour fournisseur (GET /api/retours-fournisseur). */
+export interface SupplierReturn {
+  id: number;
+  number: string;
+  date: string;
+  statut: ReturnStatus;
+  motif: string | null;
+  commentaire: string | null;
+  createdBy: string | null;
+  providerId: number;
+  providerLabel: string;
+  sourceType: 'CENTRAL' | 'PDV';
+  sourceId: number;
+  sourceLabel: string | null;
+  totalValue: number;
+  lines: SupplierReturnLine[];
+}
+
+export interface SupplierReturnRequest {
+  providerId: number;
+  magasinCentralId?: number | null;
+  pointDeVenteId?: number | null;
+  motif?: string | null;
+  commentaire?: string | null;
+  lines: { productId: number; batchId: number; quantity: number; unitCost?: number | null }[];
+}
+
+/** Lot en stock dans un point de vente (GET /api/stock-pdv/lots). */
+export interface PdvLot {
+  id: number;
+  pointDeVenteId: number;
+  productId: number;
+  productLabel: string;
+  batchId: number;
+  batchNumber: string | null;
+  expiredDate: string | null;
+  providerId: number | null;
+  qteDisponible: number;
+}
+
+export interface RebuildResult {
+  groups: number;
+  lotsCreated: number;
+}

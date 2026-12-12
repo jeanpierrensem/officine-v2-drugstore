@@ -68,7 +68,7 @@
                 <mat-label>{{ i18n.t('stock.batch') }}</mat-label>
                 <mat-select [value]="a.batchId" (selectionChange)="setAlloc(ri, ai, { batchId: $event.value })">
                   @for (s of batchesFor(r.productId); track s.id) {
-                    <mat-option [value]="s.batchId">{{ s.batchNumber }} ({{ s.qteDisponible }})</mat-option>
+                    <mat-option [value]="s.batchId">{{ s.batchNumber }} ({{ s.qteDisponible }}){{ s.expiredDate ? ' — ' + s.expiredDate : '' }}</mat-option>
                   }
                 </mat-select>
               </mat-form-field>

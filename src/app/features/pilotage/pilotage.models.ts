@@ -153,3 +153,55 @@ export function sparkPoints(series: SeriePoint[] | null | undefined, width = 100
     .map((v, i) => `${((i / (values.length - 1)) * width).toFixed(1)},${(height - ((v - min) / span) * height).toFixed(1)}`)
     .join(' ');
 }
+
+export type AnomalyCategory = 'CASH' | 'DISCOUNT' | 'REFUND' | 'INVENTORY';
+export type AnomalySeverity = 'HIGH' | 'MEDIUM' | 'LOW';
+
+/** Anomalie détectée (GET /api/pilotage/anomalies). */
+export interface Anomaly {
+  type: string;
+  category: AnomalyCategory;
+  severity: AnomalySeverity;
+  date: string;
+  subject: string | null;
+  reference: string | null;
+  value: number | null;
+  baseline: number | null;
+  score: number | null;
+}
+
+export type AbcCriterion = 'CA' | 'MARGE';
+export type AbcClass = 'A' | 'B' | 'C';
+
+export interface AbcLine {
+  rank: number;
+  productId: number;
+  label: string;
+  revenue: number;
+  margin: number;
+  quantity: number;
+  /** Valeur de classement (CA ou marge selon le critère). */
+  value: number;
+  /** Part de la valeur totale, en %. */
+  share: number;
+  cumulativeShare: number;
+  abcClass: AbcClass;
+  /** Faux si aucun coût n'est connu : la marge est alors égale au CA. */
+  costKnown: boolean;
+}
+
+export interface AbcSummary {
+  abcClass: AbcClass;
+  products: number;
+  productShare: number;
+  value: number;
+  valueShare: number;
+}
+
+/** Résultat de GET /api/pilotage/classification-abc. */
+export interface AbcResult {
+  criterion: AbcCriterion;
+  total: number;
+  lines: AbcLine[];
+  summary: AbcSummary[];
+}

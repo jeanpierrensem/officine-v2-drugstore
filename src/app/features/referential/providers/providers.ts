@@ -26,7 +26,7 @@ export class Providers {
   private readonly batchesApi = inject(BatchesApi);
   private readonly ui = inject(Ui);
 
-  protected readonly columns = ['code', 'designation', 'address', 'phone', 'email'];
+  protected readonly columns = ['code', 'designation', 'address', 'phone', 'email', 'lead'];
   protected readonly items = signal<Provider[]>([]);
   protected readonly search = signal('');
   protected readonly selectedId = signal<number | null>(null);
@@ -42,6 +42,7 @@ export class Providers {
     address: ['', Validators.maxLength(500)],
     phoneNumber: ['', Validators.maxLength(50)],
     email: ['', [Validators.email, Validators.maxLength(255)]],
+    leadTimeDays: [null as number | null, [Validators.min(0), Validators.max(90)]],
   });
 
   protected readonly selected = computed(() => this.items().find((p) => p.id === this.selectedId()) ?? null);
@@ -86,12 +87,13 @@ export class Providers {
       address: p.address ?? '',
       phoneNumber: p.phoneNumber ?? '',
       email: p.email ?? '',
+      leadTimeDays: p.leadTimeDays ?? null,
     });
   }
 
   protected clear(): void {
     this.selectedId.set(null);
-    this.form.reset({ code: '', designation: '', address: '', phoneNumber: '', email: '' });
+    this.form.reset({ code: '', designation: '', address: '', phoneNumber: '', email: '', leadTimeDays: null });
   }
 
   protected onSearch(event: Event): void {
@@ -110,6 +112,7 @@ export class Providers {
       address: v.address.trim() || null,
       phoneNumber: v.phoneNumber.trim() || null,
       email: v.email.trim() || null,
+      leadTimeDays: v.leadTimeDays === null || v.leadTimeDays === undefined ? null : Math.floor(Number(v.leadTimeDays)),
     };
     const id = this.selectedId();
     this.busy.set(true);

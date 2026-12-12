@@ -7,6 +7,8 @@ export interface Provider {
   address?: string | null;
   phoneNumber?: string | null;
   email?: string | null;
+  /** Délai de livraison habituel (jours) ; null = délai par défaut du réappro. */
+  leadTimeDays?: number | null;
 }
 
 export type ProviderRequest = Omit<Provider, 'id'> & { id?: number };

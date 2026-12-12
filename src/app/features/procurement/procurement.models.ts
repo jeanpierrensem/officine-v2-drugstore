@@ -131,4 +131,29 @@ export const APP_PATH = {
   receipts: 'nav.approvisionnement.receipts',
   receiptsManage: 'nav.approvisionnement.receipts.manage',
   receiptsDelete: 'nav.approvisionnement.receipts.delete',
+  reorder: 'nav.approvisionnement.reorder',
 } as const;
+
+export type ReorderUrgency = 'CRITICAL' | 'HIGH' | 'NORMAL' | 'OK';
+
+/** Ligne de réapprovisionnement suggéré (GET /api/reappro/suggestions). */
+export interface ReorderSuggestion {
+  productId: number;
+  productLabel: string;
+  stockTotal: number;
+  pendingQty: number;
+  providerId: number | null;
+  providerLabel: string | null;
+  /** Délai utilisé (jours) : celui du fournisseur habituel, sinon le délai par défaut. */
+  leadTimeDays: number;
+  soldInPeriod: number;
+  avgDailySales: number;
+  stdDailySales: number;
+  safetyStock: number;
+  reorderPoint: number;
+  daysOfCover: number | null;
+  /** Coefficient saisonnier appliqué (1,4 = +40 % attendu), null si l'an dernier ne permet pas de conclure. */
+  seasonalFactor: number | null;
+  suggestedQty: number;
+  urgency: ReorderUrgency;
+}

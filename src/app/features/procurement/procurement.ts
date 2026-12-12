@@ -6,10 +6,11 @@ import { Orders } from './orders/orders';
 import { APP_PATH } from './procurement.models';
 import { Products } from './products/products';
 import { Receipts } from './receipts/receipts';
+import { Reorder } from './reorder/reorder';
 
 @Component({
   selector: 'app-procurement',
-  imports: [MatTabsModule, Products, Orders, Receipts],
+  imports: [MatTabsModule, Products, Orders, Receipts, Reorder],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -28,6 +29,11 @@ import { Receipts } from './receipts/receipts';
         @if (canReceipts()) {
           <mat-tab [label]="i18n.t('proc.tab.receipts')">
             <ng-template matTabContent><app-receipts /></ng-template>
+          </mat-tab>
+        }
+        @if (canReorder()) {
+          <mat-tab [label]="i18n.t('proc.tab.reorder')">
+            <ng-template matTabContent><app-reorder /></ng-template>
           </mat-tab>
         }
       </mat-tab-group>
@@ -51,4 +57,5 @@ export class Procurement {
   protected readonly canProducts = computed(() => this.auth.screenAllowed(APP_PATH.products));
   protected readonly canOrders = computed(() => this.auth.screenAllowed(APP_PATH.orders));
   protected readonly canReceipts = computed(() => this.auth.screenAllowed(APP_PATH.receipts));
+  protected readonly canReorder = computed(() => this.auth.screenAllowed(APP_PATH.reorder));
 }
